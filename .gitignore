@@ -1,4 +1,4 @@
-# --- Python ---
+﻿# --- Python ---
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -24,7 +24,7 @@ htmlcov/
 !.env.example
 
 # --- Data (never commit slides or derived data) ---
-data/
+/data/
 *.svs
 *.ndpi
 *.mrxs
@@ -36,11 +36,11 @@ data/
 *.parquet
 
 # --- Model weights / generated artefacts ---
-weights/
-checkpoints/
-outputs/
-runs/
-logs/
+/weights/
+/checkpoints/
+/outputs/
+/runs/
+/logs/
 *.pt
 *.pth
 *.ckpt
