@@ -348,6 +348,9 @@ downloaded.
   thread count. INT8 gave only 1.18–1.29× speed-up for this small ResNet18.
 * 6 sample slides were surveyed, not the guide's target of 10, because several
   downloads from the public mirror repeatedly stalled/truncated.
+* No truly tissue-free slide was available in the sample set; blank-slide
+  handling is unit-tested with synthetic white/near-white images and an empty
+  mask through the tiler, not on a real blank scan.
 
 ---
 
