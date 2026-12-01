@@ -18,12 +18,21 @@ from wsipipe.tissue.detect import detect_tissue_slide
 SLIDE_SUFFIXES = {".svs", ".tif", ".tiff", ".ndpi", ".mrxs", ".scn", ".bif"}
 
 
+def _is_readable(path: Path) -> bool:
+    try:
+        with SlideReader(path):
+            return True
+    except Exception:  # noqa: BLE001 - partially downloaded / unsupported file
+        return False
+
+
 def list_slides(directory: Path) -> list[Path]:
     if directory.is_file():
-        return [directory]
-    return sorted(
+        return [directory] if _is_readable(directory) else []
+    candidates = sorted(
         p for p in directory.rglob("*") if p.suffix.lower() in SLIDE_SUFFIXES and p.is_file()
     )
+    return [p for p in candidates if _is_readable(p)]
 
 
 def _tissue_panel(reader: SlideReader, size: int = 512) -> np.ndarray:

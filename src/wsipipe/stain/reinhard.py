@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 from skimage import color
 
@@ -11,7 +13,12 @@ def _to_lab(rgb: np.ndarray) -> np.ndarray:
 
 
 def _from_lab(lab: np.ndarray) -> np.ndarray:
-    rgb = color.lab2rgb(lab)
+    lab = np.clip(lab, [0.0, -128.0, -128.0], [100.0, 127.0, 127.0])
+    with warnings.catch_warnings():
+        # Out-of-gamut LAB values are expected after mean/std matching; skimage
+        # clips them to sRGB and warns. That is the intended behaviour.
+        warnings.simplefilter("ignore", UserWarning)
+        rgb = color.lab2rgb(lab)
     return np.clip(np.rint(rgb * 255.0), 0, 255).astype(np.uint8)
 
 

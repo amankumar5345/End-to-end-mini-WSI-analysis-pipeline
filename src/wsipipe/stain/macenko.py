@@ -16,6 +16,9 @@ def optical_density(rgb: np.ndarray) -> np.ndarray:
 
 
 def od_to_rgb(od: np.ndarray) -> np.ndarray:
+    # OD is bounded by the 8-bit dynamic range (0..2.408). Clipping also avoids
+    # overflow when a tile contains no usable stain (negative concentrations).
+    od = np.clip(od, -0.01, 2.5)
     rgb = 10.0 ** (-od) * 255.0 - 1.0
     return np.clip(np.rint(rgb), 0, 255).astype(np.uint8)
 
@@ -34,6 +37,12 @@ def _stain_matrix(
     eigvals, eigvecs = np.linalg.eigh(cov)
     order = np.argsort(eigvals)[::-1]
     eigvecs = eigvecs[:, order[:2]]
+    # Eigenvector signs are arbitrary. Orient both towards positive optical
+    # density so the polar angles do not straddle the atan2 branch cut at pi
+    # (which would collapse the two recovered stain vectors onto each other).
+    for j in range(eigvecs.shape[1]):
+        if eigvecs[:, j].sum() < 0:
+            eigvecs[:, j] *= -1.0
     proj = od @ eigvecs
     phi = np.arctan2(proj[:, 1], proj[:, 0])
     min_phi = np.percentile(phi, alpha)
