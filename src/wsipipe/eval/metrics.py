@@ -54,7 +54,7 @@ def binary_metrics(
     f1 = 2 * precision * recall / (precision + recall) if (precision + recall) else 0.0
     accuracy = (cm["tn"] + tp) / max(len(y_true), 1)
     return {
-        "n": int(len(y_true)),
+        "n": len(y_true),
         "accuracy": float(accuracy),
         "precision": float(precision),
         "recall": float(recall),
@@ -93,7 +93,9 @@ def bootstrap_ci_by_slide(
     slides = predictions["slide_id"].unique()
     if len(slides) < 2:
         return {}
-    values: dict[str, list[float]] = {k: [] for k in ["auc", "f1", "precision", "recall", "accuracy"]}
+    values: dict[str, list[float]] = {
+        k: [] for k in ["auc", "f1", "precision", "recall", "accuracy"]
+    }
     for _ in range(n_boot):
         sample = rng.choice(slides, size=len(slides), replace=True)
         boot = pd.concat(
@@ -113,5 +115,10 @@ def bootstrap_ci_by_slide(
             "ci_low": float(np.percentile(arr, 2.5)) if len(arr) else float("nan"),
             "ci_high": float(np.percentile(arr, 97.5)) if len(arr) else float("nan"),
         }
-    out["n_slides"] = {"point": float(len(slides)), "mean": float(len(slides)), "ci_low": 0.0, "ci_high": 0.0}
+    out["n_slides"] = {
+        "point": float(len(slides)),
+        "mean": float(len(slides)),
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+    }
     return out

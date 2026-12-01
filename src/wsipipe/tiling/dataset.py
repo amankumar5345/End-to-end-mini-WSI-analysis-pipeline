@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -55,7 +57,11 @@ class TileDataset(Dataset):
         slides_path: str,
         **kwargs: Any,
     ) -> TileDataset:
-        tiles = pd.read_parquet(tiles_path) if tiles_path.endswith(".parquet") else pd.read_csv(tiles_path)
+        tiles = (
+            pd.read_parquet(tiles_path)
+            if tiles_path.endswith(".parquet")
+            else pd.read_csv(tiles_path)
+        )
         slides = pd.read_csv(slides_path)
         mapping = dict(zip(slides["slide_id"].astype(str), slides["path"].astype(str), strict=True))
         return cls(tiles, mapping, **kwargs)
@@ -97,10 +103,8 @@ class TileDataset(Dataset):
     def __del__(self) -> None:  # pragma: no cover - best effort cleanup
         for cache in getattr(self, "_readers", {}).values():
             for reader in cache.values():
-                try:
+                with contextlib.suppress(Exception):
                     reader.close()
-                except Exception:
-                    pass
 
 
 def build_transform(input_size: int, mean: list[float], std: list[float]) -> Callable:

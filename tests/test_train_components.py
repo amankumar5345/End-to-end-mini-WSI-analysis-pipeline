@@ -45,10 +45,8 @@ def test_bootstrap_by_slide_has_intervals():
     rows = []
     for s in range(6):
         label = s % 2
-        for i in range(10):
-            rows.append(
-                {"slide_id": f"s{s}", "label": label, "prob": 0.9 if label else 0.1}
-            )
+        for _i in range(10):
+            rows.append({"slide_id": f"s{s}", "label": label, "prob": 0.9 if label else 0.1})
     df = pd.DataFrame(rows)
     ci = bootstrap_ci_by_slide(df, n_boot=50, seed=0)
     assert ci["auc"]["point"] == 1.0
@@ -79,9 +77,7 @@ def test_image_dataset_and_transforms(tmp_path):
     img = (np.random.default_rng(0).random((256, 256, 3)) * 255).astype(np.uint8)
     path = tmp_path / "tile.png"
     cv2.imwrite(str(path), cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
-    df = pd.DataFrame(
-        [{"tile_id": "t", "slide_id": "s", "path": "tile.png", "label": 1}]
-    )
+    df = pd.DataFrame([{"tile_id": "t", "slide_id": "s", "path": "tile.png", "label": 1}])
     ds = ImageTileDataset(df, transform=build_eval_transform(224), root=tmp_path)
     item = ds[0]
     assert item["image"].shape == (3, 224, 224)

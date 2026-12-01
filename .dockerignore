@@ -1,0 +1,13 @@
+.git
+.venv
+data
+outputs
+weights
+runs
+tools
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+docs
+notebooks

@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from tests.conftest import pink_tissue
 from wsipipe.config import TissueConfig
 from wsipipe.io.reader import SlideReader
 from wsipipe.tissue.detect import (
@@ -13,7 +14,6 @@ from wsipipe.tissue.detect import (
     detect_tissue_slide,
     overlay_mask,
 )
-from tests.conftest import pink_tissue
 
 
 def test_blank_slide_produces_empty_mask():

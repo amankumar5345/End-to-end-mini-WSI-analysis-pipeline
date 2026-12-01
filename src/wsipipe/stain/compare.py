@@ -22,7 +22,7 @@ def _is_readable(path: Path) -> bool:
     try:
         with SlideReader(path):
             return True
-    except Exception:  # noqa: BLE001 - partially downloaded / unsupported file
+    except Exception:
         return False
 
 
@@ -38,13 +38,17 @@ def list_slides(directory: Path) -> list[Path]:
 def _tissue_panel(reader: SlideReader, size: int = 512) -> np.ndarray:
     """Pick the most tissue-rich 512px panel from a coarse grid."""
     width, height = reader.dimensions
-    ds = reader.level_downsamples[reader.level_for_mpp(max(2.0, reader.base_mpp or 0.5) * 4)]
-    step = int(size * ds)
+    # ~2 um/px overview (4x coarser than a 20x scan).
+    panel_mpp = max(2.0, (reader.base_mpp or 0.5) * 4.0)
+    level = reader.level_for_mpp(panel_mpp)
+    ds = reader.level_downsamples[level]
+    span = int(size * ds)
+    step = span
     best, best_frac = None, -1.0
     tissue = detect_tissue_slide(reader, max_px=1024)
-    for y in range(0, max(1, height - int(size * ds)), step):
-        for x in range(0, max(1, width - int(size * ds)), step):
-            frac = tissue.fraction_in_region(x, y, x + int(size * ds), y + int(size * ds))
+    for y in range(0, max(1, height - span), step):
+        for x in range(0, max(1, width - span), step):
+            frac = tissue.fraction_in_region(x, y, x + span, y + span)
             if frac > best_frac:
                 best_frac = frac
                 best = (x, y)
@@ -53,7 +57,6 @@ def _tissue_panel(reader: SlideReader, size: int = 512) -> np.ndarray:
     if best is None:
         best = (0, 0)
     x, y = best
-    level = reader.level_for_mpp(max(2.0, (reader.base_mpp or 0.5) * 4))
     tile = reader.read_region(x, y, size, size, level=level)
     return tile
 
@@ -74,9 +77,7 @@ def color_stats(rgb: np.ndarray) -> dict:
     }
 
 
-def run_stain_comparison(
-    slides_path: Path, out_dir: Path, cfg: Config, *, limit: int = 4
-) -> dict:
+def run_stain_comparison(slides_path: Path, out_dir: Path, cfg: Config, *, limit: int = 4) -> dict:
     import matplotlib
 
     matplotlib.use("Agg")
@@ -120,9 +121,7 @@ def run_stain_comparison(
             ax.set_title(f"{slide_path.stem} — {name}", fontsize=8)
             ax.axis("off")
             stats = color_stats(img)
-            rows.append(
-                {"slide_id": slide_path.stem, "method": name, **stats}
-            )
+            rows.append({"slide_id": slide_path.stem, "method": name, **stats})
     fig.tight_layout()
     figure_path = out_dir / "stain_comparison.png"
     fig.savefig(figure_path, dpi=130)

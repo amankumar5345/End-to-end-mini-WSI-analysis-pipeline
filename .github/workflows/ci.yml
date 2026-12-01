@@ -1,0 +1,40 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: System OpenSlide
+        run: sudo apt-get update && sudo apt-get install -y libopenslide0
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+          pip install -e . --no-deps
+      - name: Lint
+        run: |
+          ruff check src tests scripts
+          black --check src tests scripts
+      - name: Download one small sample slide
+        run: python scripts/download_samples.py --only CMU-1-Small-Region.svs
+      - name: Tests
+        run: pytest -q
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build CPU image
+        run: docker build -t wsipipe:cpu .
+      - name: CLI smoke test
+        run: docker run --rm wsipipe:cpu --help

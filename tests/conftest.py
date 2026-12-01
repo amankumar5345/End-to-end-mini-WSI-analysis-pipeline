@@ -21,7 +21,7 @@ def slide_or_skip(path: Path) -> Path:
 
         slide = OpenSlide(str(path))
         slide.close()
-    except Exception as exc:  # noqa: BLE001 - incomplete download or bad file
+    except Exception as exc:
         pytest.skip(f"sample slide unreadable ({exc}): {path}")
     return path
 

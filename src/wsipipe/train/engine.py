@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import copy
 import time
-from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
@@ -42,7 +41,9 @@ def _load_split_frames(cfg: TrainPipelineConfig) -> dict[str, pd.DataFrame]:
         raise AssertionError(f"slide leakage detected: {n[n > 1].index.tolist()[:5]}")
     if "label" not in df.columns:
         raise ValueError("manifest needs a label column")
-    out = {name: df[df["split"] == name].reset_index(drop=True) for name in ("train", "val", "test")}
+    out = {
+        name: df[df["split"] == name].reset_index(drop=True) for name in ("train", "val", "test")
+    }
     return out
 
 
@@ -59,14 +60,16 @@ def _make_dataset(
 
     stain = None
     if cfg.data.stain_method and cfg.data.stain_method.lower() != "none":
+        import cv2
+
         from wsipipe.stain.macenko import MacenkoNormalizer
         from wsipipe.stain.reinhard import ReinhardNormalizer
 
-        import cv2
-
         if not cfg.data.stain_reference:
             raise ValueError("stain_method set but data.stain_reference is empty")
-        ref = cv2.cvtColor(cv2.imread(cfg.data.stain_reference, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
+        ref = cv2.cvtColor(
+            cv2.imread(cfg.data.stain_reference, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB
+        )
         if cfg.data.stain_method.lower() == "macenko":
             stain = MacenkoNormalizer(ref)
         elif cfg.data.stain_method.lower() == "reinhard":
@@ -222,10 +225,10 @@ def fit(cfg: TrainPipelineConfig) -> dict[str, Any]:
     train_ds = _make_dataset(train_df, cfg, train=True)
     val_ds = _make_dataset(val_df, cfg, train=False)
     test_ds = _make_dataset(test_df, cfg, train=False)
-    train_loader = _loader(train_ds, cfg, shuffle=True, batch_size=cfg.train.batch_size, device=device)
-    val_loader = _loader(
-        val_ds, cfg, shuffle=False, batch_size=cfg.model.batch_size, device=device
+    train_loader = _loader(
+        train_ds, cfg, shuffle=True, batch_size=cfg.train.batch_size, device=device
     )
+    val_loader = _loader(val_ds, cfg, shuffle=False, batch_size=cfg.model.batch_size, device=device)
     test_loader = _loader(
         test_ds, cfg, shuffle=False, batch_size=cfg.model.batch_size, device=device
     )
@@ -387,12 +390,14 @@ def fit(cfg: TrainPipelineConfig) -> dict[str, Any]:
         "device": device,
         "best_epoch": best_epoch,
         "epochs_run": len(history_df),
-        "train_tiles": int(len(train_df)),
-        "val_tiles": int(len(val_df)),
-        "test_tiles": int(len(test_df)),
+        "train_tiles": len(train_df),
+        "val_tiles": len(val_df),
+        "test_tiles": len(test_df),
         "train_slides": int(train_df["slide_id"].nunique()),
         "test_slides": int(test_df["slide_id"].nunique()),
-        "class_weights": class_weights.detach().cpu().tolist() if class_weights is not None else None,
+        "class_weights": (
+            class_weights.detach().cpu().tolist() if class_weights is not None else None
+        ),
         "test": test_metrics,
         "test_bootstrap_by_slide": bootstrap,
         "config": cfg.to_dict(),

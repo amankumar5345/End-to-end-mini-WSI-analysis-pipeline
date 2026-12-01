@@ -53,9 +53,7 @@ def sample_tiles(slides: list[Path], cfg: Config, per_slide: int, seed: int) -> 
             idx = rng.choice(len(grid.tiles), size=min(per_slide, len(grid.tiles)), replace=False)
             for i in sorted(idx):
                 row = grid.tiles.iloc[int(i)]
-                tiles.append(
-                    reader.read_region(row.x, row.y, row.size, row.size, row.level)
-                )
+                tiles.append(reader.read_region(row.x, row.y, row.size, row.size, row.level))
     return tiles
 
 
@@ -111,7 +109,7 @@ def main() -> int:
         summary[name] = {
             "mean_spearman_vs_sigma": float(np.nanmean(rho)),
             "min_spearman": float(np.nanmin(rho)),
-            "n_tiles": int(len(rho)),
+            "n_tiles": len(rho),
             "normalized_values": {str(k): float(v) for k, v in norm_mean.items()},
         }
     fig.suptitle("Focus metrics vs synthetic Gaussian blur (real tissue tiles)")

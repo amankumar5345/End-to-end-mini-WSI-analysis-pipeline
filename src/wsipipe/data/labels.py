@@ -178,7 +178,7 @@ def class_balance(manifest: pd.DataFrame, splits: pd.DataFrame | None = None) ->
 
     def block(sub: pd.DataFrame) -> dict:
         counts = sub["label"].value_counts().to_dict()
-        total = int(len(sub))
+        total = len(sub)
         slides = sub.groupby("slide_id")["label"].max().to_dict()
         return {
             "tiles": total,

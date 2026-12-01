@@ -1,0 +1,149 @@
+# What failed and why
+
+This page records real failures encountered while building the pipeline and
+how they were diagnosed. It is intentionally specific; it is also the most
+useful page for anyone extending the code.
+
+## 1. Macenko produced black-and-white speckle
+
+**Symptom.** `wsipipe stain-compare` produced a plausible Reinhard panel but a
+Macenko panel that looked like salt-and-pepper noise with flat purple patches.
+
+**Diagnosis.** The two recovered "stain vectors" were almost identical:
+
+```
+[[0.491 0.487]
+ [0.784 0.786]
+ [0.380 0.381]]
+```
+
+In `_stain_matrix`, the optical-density points were projected onto the top two
+PCA eigenvectors and the polar angle was taken with `atan2`. Eigenvector signs
+from `np.linalg.eigh` are arbitrary; with this tile, the first projection was
+negative for almost every pixel, so angles clustered around ±π. The 1st and
+99th percentiles straddled the `atan2` branch cut (`-3.139` and `+3.139`), which
+are almost the **same direction**, so both recovered vectors collapsed together.
+The resulting pseudo-inverse amplified noise.
+
+**Fix.** Orient each eigenvector so its components sum positive before
+projecting. Angles then live around 0 instead of ±π. The recovered vectors
+became the plausible H/E pair below and the panels were stable:
+
+```
+[[0.684 0.318]
+ [0.637 0.866]
+ [0.354 0.385]]
+```
+
+**Test.** `tests/test_stain.py::test_macenko_identity_on_reference` and
+`test_macenko_is_stable_when_reapplied`.
+
+## 2. Macenko overflow warning
+
+`10.0 ** (-od) * 255 - 1` overflowed for tiles with negative concentrations.
+Optical density is physically bounded by the 8-bit range (0–2.408). The inverse
+now clips OD to `[-0.01, 2.5]` before exponentiation. The small negative lower
+bound preserves white (255), which has OD ≈ −0.0017.
+
+## 3. Tissue panel picked a blank region (found via suspicious statistics)
+
+**Symptom.** The stain figure showed a blank white CMU-1 panel, and the LAB
+statistics for that slide were `a=0.01, b=0.06` (pure white).
+
+**Diagnosis.** In `_tissue_panel` the target resolution was written as
+
+```python
+max(2.0, reader.base_mpp or 0.5) * 4
+```
+
+which multiplies 2.0 by 4, requesting an 8 µm/px overview instead of ~2 µm/px.
+The coarse grid then used 8192-pixel steps, missed all tissue, and selected a
+region whose mask fraction was only 0.535 (mask/thumbnail aliasing). The panel
+was white.
+
+**Fix.** `panel_mpp = max(2.0, (base_mpp or 0.5) * 4.0)`. Re-running gave the
+real CMU-1 panel and LAB `a=31.5`.
+
+**Lesson.** The failure was caught by looking at the colour statistics, not by
+the code raising an exception. Checking derived numbers is part of testing.
+
+## 4. Pandas 3 returns read-only NumPy arrays
+
+`np.random.default_rng(...).shuffle(idx)` raised `ValueError: array is
+read-only` because `Series.to_numpy()` returns a read-only view in pandas 3.
+Fixed with `.to_numpy().copy()` in `split_slides`. The leakage tests exercise
+this path.
+
+## 5. Blank slides and compression noise
+
+Otsu on an all-white slide with JPEG noise can produce speckle. Two guards were
+added: an early `max(saturation) < sat_min` return of an empty mask, and a
+minimum tissue/object area. Unit tests cover pure white and near-white noise.
+
+## 6. QC false positives on normal nuclei
+
+The first ink rule (blue hue 90–140, saturation > 70) labelled 72.7% of real
+tissue tiles as "ink": haematoxylin nuclei are violet (hue ≈ 138–160) and fell
+inside the blue range. The blue range was narrowed to 90–125 with saturation
+> 120, and the fold threshold was calibrated from the observed distribution.
+Ink on the sample slides is now 0%. This is a heuristic fix; it is **not** a
+validated detector, and the sample slides contain no real pen marks to test
+against.
+
+## 7. Slide downloads stalled or truncated
+
+`curl` on Windows failed with `CRYPT_E_REVOCATION_OFFLINE`; `--ssl-no-revoke`
+fixed that. The CMU mirror then repeatedly closed connections mid-file
+(`curl: (56)` / `(18)`). `scripts/download_samples.py` retries and resumes with
+HTTP Range requests. Several large files still needed multiple attempts; two
+(JP2K-33003-2, CMU-1-JP2K-33005) were not completed in time, so the survey uses
+six readable slides rather than the guide's ten. Zeiss `.zvi` from the test set
+is not readable by this OpenSlide build and was skipped.
+
+## 8. ONNX Runtime C++ "Schema error ... already registered"
+
+Running the C++ app with Ubuntu's ONNX Runtime 1.23 prints many duplicate
+schema-registration messages from ONNX before inference. It is noisy but
+harmless: the app processed all 32 tiles, and FP32/INT8 parity with Python was
+4.8e-7 / 4.6e-7. The messages are suppressed with `2>/dev/null` in the recorded
+commands; they are not an inference failure.
+
+## 9. ONNX export API deprecation
+
+PyTorch 2.12 warns that the legacy TorchScript ONNX exporter is deprecated. The
+legacy path was kept because it produced a verified model (parity 1.9e-6)
+without adding `onnxscript`. A future migration to `dynamo=True` should re-run
+`scripts/export_onnx.py` and the C++ parity check.
+
+## 10. C++/Docker toolchain
+
+The Windows machine has no MSVC, no CMake on PATH, an ancient MinGW 6.3, and
+Docker Desktop is installed without its Windows service (`com.docker.service`),
+which requires administrator repair. The C++ app was therefore built with
+WSL2 Ubuntu (GCC 15.2, OpenCV 4.10, ORT 1.23) and run on /mnt/c paths. Docker
+build/run remains **NOT RUN**; the Dockerfile and CI are provided for an
+environment with a working daemon.
+
+## 11. Bootstrap with two slides
+
+The synthetic smoke test split has two slides. Resampling two slides sometimes
+yields a single-class sample; AUC is undefined for those replicates and the F1
+CI spans [0, 1]. This is correctly reported, not hidden. A real CAMELYON16
+split (dozens of slides) is required for meaningful CIs.
+
+## 12. Heatmap colourbar on small thumbnails
+
+Unit tests used a 100×100 thumbnail; the colourbar code computed a negative
+`y0`, producing an empty slice and a broadcast error in `render_heatmap`. The
+bar geometry is now clamped. This was a real test-discovered bug.
+
+## What would be tested next
+
+1. Hand-label ~300 tiles and report QC precision/recall/AUC; fit thresholds per
+   scanner/magnification.
+2. Real CAMELYON16 slide-level training and evaluation with the provided
+   notebook, including cross-centre testing.
+3. Compare downstream AUC with no normalization / Reinhard / Macenko on a second
+   centre.
+4. Full-slide inference throughput with tile caching, GPU, and INT8.
+5. MIL and nuclei segmentation as separate, independently evaluated modules.

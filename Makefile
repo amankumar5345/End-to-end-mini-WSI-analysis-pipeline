@@ -7,6 +7,7 @@ PYTHON ?= $(if $(wildcard .venv/Scripts/python.exe),.venv/Scripts/python.exe,$(i
 SLIDE ?= data/raw/openslide-sample/CMU-1-Small-Region.svs
 CONFIG ?= configs/default.yaml
 OUT ?= outputs/demo
+WEIGHTS ?= weights/smoke/best.pt
 
 .PHONY: help setup test lint format run train smoke-train tiles qc stain figures export benchmark docker-build docker-run clean reproduce
 
@@ -52,16 +53,17 @@ figures:
 	$(PYTHON) scripts/make_figures.py --config $(CONFIG)
 
 export:
-	$(PYTHON) scripts/export_onnx.py --weights weights/best.pt --out weights/model.onnx
+	$(PYTHON) scripts/export_onnx.py --weights $(WEIGHTS) --out weights/edge/model.onnx
+	$(PYTHON) scripts/quantize_onnx.py --onnx weights/edge/model.onnx --out weights/edge/model_int8.onnx --limit 300
 
 benchmark:
-	$(PYTHON) scripts/benchmark_edge.py --onnx weights/model.onnx --out outputs/edge
+	$(PYTHON) scripts/benchmark_edge.py --fp32 weights/edge/model.onnx --int8 weights/edge/model_int8.onnx --manifest data/processed/synthetic_smoke/tiles_with_split.parquet --split test --out outputs/edge
 
 docker-build:
 	docker build -t wsipipe:cpu .
 
 docker-run:
-	docker run --rm -v "$(CURDIR)/data:/data" -v "$(CURDIR)/outputs:/outputs" wsipipe:cpu run --slide /data/raw/openslide-sample/CMU-1-Small-Region.svs --config configs/default.yaml --out /outputs/docker-demo
+	docker run --rm -v "$(CURDIR)/data:/data" -v "$(CURDIR)/outputs:/outputs" -v "$(CURDIR)/weights:/app/weights" wsipipe:cpu run --slide /data/raw/openslide-sample/CMU-1-Small-Region.svs --config configs/default.yaml --out /outputs/docker-demo
 
 reproduce: test lint figures
 

@@ -32,7 +32,9 @@ This directory contains **synthetic textures**, not real histopathology.
 """
 
 
-def generate_tile(rng: np.random.Generator, *, tumour: bool, colour_shift: np.ndarray) -> np.ndarray:
+def generate_tile(
+    rng: np.random.Generator, *, tumour: bool, colour_shift: np.ndarray
+) -> np.ndarray:
     size = 256
     base = np.array([214.0, 178.0, 203.0]) if tumour else np.array([238.0, 207.0, 216.0])
     yy, xx = np.mgrid[0:size, 0:size]
@@ -132,7 +134,9 @@ def main() -> int:
 
     fig, axes = plt.subplots(2, 6, figsize=(12, 4.2))
     for ax, label in zip(axes.flat, [0, 1] * 6, strict=True):
-        subset = manifest[manifest["label"] == label].sample(1, random_state=int(rng.integers(0, 1e6)))
+        subset = manifest[manifest["label"] == label].sample(
+            1, random_state=int(rng.integers(0, 1e6))
+        )
         row = subset.iloc[0]
         img = cv2.cvtColor(cv2.imread(str(out / row["path"])), cv2.COLOR_BGR2RGB)
         ax.imshow(img)

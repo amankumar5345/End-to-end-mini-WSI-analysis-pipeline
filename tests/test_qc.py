@@ -6,6 +6,7 @@ import cv2
 import numpy as np
 import pytest
 
+from tests.conftest import checkerboard, pink_tissue
 from wsipipe.config import QCThresholds
 from wsipipe.qc.metrics import (
     assess_tile,
@@ -16,7 +17,6 @@ from wsipipe.qc.metrics import (
     tenengrad,
     variance_of_laplacian,
 )
-from tests.conftest import checkerboard, pink_tissue
 
 
 def test_focus_metrics_decrease_with_blur():
@@ -81,6 +81,11 @@ def test_metrics_dict_is_json_friendly():
 
     m = assess_tile(checkerboard(), QCThresholds())
     json.dumps(m.to_dict())
-    assert set(
-        ["lap_var", "tenengrad", "fft_hf_ratio", "gray_std", "ink_fraction", "fold_fraction"]
-    ).issubset(m.to_dict())
+    assert {
+        "lap_var",
+        "tenengrad",
+        "fft_hf_ratio",
+        "gray_std",
+        "ink_fraction",
+        "fold_fraction",
+    }.issubset(m.to_dict())

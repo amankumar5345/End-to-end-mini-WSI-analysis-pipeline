@@ -99,8 +99,48 @@ test, because no real labels exist. Every artefacts directory records
 `model.provenance = "synthetic_smoke"`; the heatmap is a pipeline demonstration
 and has no clinical meaning.
 
-## D11. CPU-only C++ benchmark if no MSVC toolchain
+## D11. C++ toolchain: WSL2 Ubuntu, not MSVC
 
-To be finalised in Phase 8. If no MSVC/C++17 toolchain is available, the C++
-parity/benchmark is marked NOT RUN with exact setup instructions, rather than
-reporting fabricated numbers.
+The Windows host has no MSVC build tools, no CMake on PATH, an ancient MinGW
+6.3, and no administrator rights to install Visual Studio Build Tools. The C++
+app was therefore built and executed in a WSL2 Ubuntu 26.04 distribution
+(GCC 15.2, CMake 4.2, OpenCV 4.10, ONNX Runtime 1.23). This is a real build and
+a real run; see `docs/results.md`. `cpp/README.md` also documents the native
+Windows/MSVC path for environments that have it.
+
+## D12. Docker: NOT RUN locally
+
+Docker Desktop is installed but its Windows service (`com.docker.service`) is
+missing, so the daemon cannot start; repairing it requires administrator
+access. The Dockerfile, `.dockerignore` and a CI job are provided and are
+expected to work on a standard Linux/CI host, but `docker build` / `docker run`
+were **not** executed here. This is reported as NOT RUN in the README.
+
+## D13. Runtime versions differ between Python and C++
+
+Python uses ONNX Runtime 1.31.0 (PyPI); the C++ app uses ONNX Runtime 1.23 (the
+version packaged by Ubuntu 26.04). The same ONNX files were used for both.
+Deterministic output differences are ~5e-7, well below the 1e-4 parity target.
+The C++ runtime also prints harmless duplicate ONNX schema-registration
+warnings; inference is unaffected.
+
+## D14. Six slides surveyed, not ten
+
+The guide suggests validating tissue detection on at least ten slides. The
+public OpenSlide mirror repeatedly truncated downloads; six slides across two
+vendors were fully readable in time (Aperio CMU-1/2/3, JP2K-33003-1, the
+small region, and a Huron 40x slide). Results are reported for those six, and
+the gap is listed as NOT RUN rather than padded with synthetic slides.
+
+## D15. Docker/CI are configuration, not verified runs
+
+The GitHub Actions workflow is committed but was not executed in this
+environment (no repository remote/CI runner). Its commands mirror the local
+commands that were run, plus `docker build` on a GitHub-hosted runner.
+
+## D16. Quantization format
+
+INT8 uses ONNX Runtime static QDQ quantization, per-channel, QUInt8 activations
+and QInt8 weights, calibrated on 300 tiles from the synthetic training
+distribution. This is appropriate for the smoke model; for a real model the
+calibration set must come from real tissue, and accuracy must be re-measured.

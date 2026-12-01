@@ -8,18 +8,18 @@ Design rules (guide Phase 1):
 
 from __future__ import annotations
 
+import contextlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-try:  # openslide-bin ships the DLLs on Windows; importing it registers them.
+with contextlib.suppress(ImportError):
+    # openslide-bin ships the DLLs on Windows; importing it registers them.
     import openslide_bin  # noqa: F401
-except ImportError:  # pragma: no cover - optional on systems with OpenSlide installed
-    pass
 
-import openslide  # noqa: E402
+import openslide
 
 
 class SlideError(RuntimeError):
@@ -75,10 +75,8 @@ class SlideReader:
         self.close()
 
     def __del__(self) -> None:  # pragma: no cover - best effort
-        try:
+        with contextlib.suppress(Exception):
             self.close()
-        except Exception:
-            pass
 
     # -- metadata ------------------------------------------------------
     @property
@@ -113,9 +111,7 @@ class SlideReader:
 
     @property
     def objective_power(self) -> float | None:
-        return _parse_float(
-            self._slide.properties.get(openslide.PROPERTY_NAME_OBJECTIVE_POWER)
-        )
+        return _parse_float(self._slide.properties.get(openslide.PROPERTY_NAME_OBJECTIVE_POWER))
 
     @property
     def base_mpp(self) -> float | None:
@@ -195,8 +191,8 @@ class SlideReader:
         ds = self.level_downsamples[level]
         # Work in this level's pixel grid; OpenSlide wants level-0 coordinates
         # plus a size expressed in level pixels.
-        lx = int(round(x / ds))
-        ly = int(round(y / ds))
+        lx = round(x / ds)
+        ly = round(y / ds)
 
         canvas = np.full((height, width, 3), pad_value, dtype=np.uint8)
         src_x0 = max(lx, 0)
@@ -207,7 +203,7 @@ class SlideReader:
             return canvas
 
         region = self._slide.read_region(
-            (int(round(src_x0 * ds)), int(round(src_y0 * ds))),
+            (round(src_x0 * ds), round(src_y0 * ds)),
             level,
             (src_x1 - src_x0, src_y1 - src_y0),
         )
@@ -223,8 +219,8 @@ class SlideReader:
             raise ValueError("max_px must be positive")
         width, height = self.dimensions
         scale = min(1.0, max_px / max(width, height))
-        target_w = max(1, int(round(width * scale)))
-        target_h = max(1, int(round(height * scale)))
+        target_w = max(1, round(width * scale))
+        target_h = max(1, round(height * scale))
         # Pick a pyramid level that is at least as large as the target, then resize.
         best = 0
         for idx, (lw, lh) in enumerate(self.level_dimensions):
@@ -233,7 +229,7 @@ class SlideReader:
             else:
                 break
         lw, lh = self.level_dimensions[best]
-        ds = self.level_downsamples[best]
+        self.level_downsamples[best]
         region = self._slide.read_region((0, 0), best, (lw, lh)).convert("RGB")
         arr = np.asarray(region, dtype=np.uint8)
         if (lw, lh) != (target_w, target_h):

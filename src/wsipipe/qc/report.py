@@ -88,7 +88,14 @@ def summarize_qc(
         "metric_stats": {},
         "synthetic": synthetic,
     }
-    for col in ["lap_var", "tenengrad", "fft_hf_ratio", "gray_std", "ink_fraction", "fold_fraction"]:
+    for col in [
+        "lap_var",
+        "tenengrad",
+        "fft_hf_ratio",
+        "gray_std",
+        "ink_fraction",
+        "fold_fraction",
+    ]:
         if col in tiles:
             vals = tiles[col].astype(float)
             summary["metric_stats"][col] = {
@@ -123,11 +130,11 @@ def draw_qc_heatmap(
     for row in tiles.itertuples(index=False):
         reason = qc_reason(pd.Series(row._asdict()))
         color = REASON_COLORS.get(reason, (120, 120, 120))
-        ds = float(level_downsamples.get(int(getattr(row, "level")), 1.0))
-        x0 = int(getattr(row, "x") * sx)
-        y0 = int(getattr(row, "y") * sy)
-        x1 = int((getattr(row, "x") + getattr(row, "size") * ds) * sx)
-        y1 = int((getattr(row, "y") + getattr(row, "size") * ds) * sy)
+        ds = float(level_downsamples.get(int(row.level), 1.0))
+        x0 = int(row.x * sx)
+        y0 = int(row.y * sy)
+        x1 = int((row.x + row.size * ds) * sx)
+        y1 = int((row.y + row.size * ds) * sy)
         x1 = max(x1, x0 + 1)
         y1 = max(y1, y0 + 1)
         cv2.rectangle(overlay, (x0, y0), (x1, y1), color, -1)

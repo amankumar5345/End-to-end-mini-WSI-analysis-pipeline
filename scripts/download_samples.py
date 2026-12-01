@@ -32,7 +32,7 @@ def remote_size(url: str, retries: int = 5) -> int | None:
             req = urllib.request.Request(url, method="HEAD")
             with urllib.request.urlopen(req, timeout=60) as resp:
                 return int(resp.headers.get("Content-Length", 0))
-        except Exception as exc:  # noqa: BLE001 - network errors vary by platform
+        except Exception as exc:
             print(f"  HEAD failed ({attempt + 1}/{retries}): {exc}")
             time.sleep(2 + attempt * 2)
     return None
@@ -52,13 +52,13 @@ def download(url: str, dest: Path, retries: int = 20) -> bool:
         req = urllib.request.Request(url, headers=headers)
         mode = "ab" if have else "wb"
         try:
-            with urllib.request.urlopen(req, timeout=120) as resp, open(dest, mode) as fh:
+            with urllib.request.urlopen(req, timeout=120) as resp, dest.open(mode) as fh:
                 while True:
                     chunk = resp.read(1024 * 1024)
                     if not chunk:
                         break
                     fh.write(chunk)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             print(f"  {dest.name}: retry {attempt + 1}/{retries} after {exc}")
             time.sleep(3 + min(attempt, 10))
             continue
@@ -72,11 +72,17 @@ def download(url: str, dest: Path, retries: int = 20) -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dest", default="data/raw/openslide-sample")
+    ap.add_argument("--only", nargs="*", default=None, help="subset of filenames to download")
     args = ap.parse_args()
     dest = Path(args.dest)
     dest.mkdir(parents=True, exist_ok=True)
     failures = []
-    for name in FILES:
+    names = args.only if args.only else FILES
+    for name in names:
+        if name not in FILES:
+            print(f"unknown sample: {name}")
+            failures.append(name)
+            continue
         print(f"downloading {name}")
         if not download(f"{BASE}/{name}", dest / name):
             failures.append(name)

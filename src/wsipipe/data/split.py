@@ -42,8 +42,8 @@ def split_slides(
         idx = labels.index[labels["slide_label"] == label_value].to_numpy().copy()
         rng.shuffle(idx)
         n = len(idx)
-        n_test = int(round(n * test_fraction))
-        n_val = int(round(n * val_fraction))
+        n_test = round(n * test_fraction)
+        n_val = round(n * val_fraction)
         # Guarantee at least one held-out slide per class when possible.
         if n >= 3:
             n_test = max(1, n_test)

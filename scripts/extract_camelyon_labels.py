@@ -84,7 +84,7 @@ def main() -> int:
             grid = build_tiles(
                 reader, tissue, cfg.tiling, slide_id=slide_id, target_mpp=cfg.io.target_mpp
             )
-            level_downsamples = {i: d for i, d in enumerate(reader.level_downsamples)}
+            level_downsamples = dict(enumerate(reader.level_downsamples))
         if grid.tiles.empty:
             print(f"skip {slide_id}: no tissue tiles")
             continue

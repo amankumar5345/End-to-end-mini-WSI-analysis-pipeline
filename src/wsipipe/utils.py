@@ -41,7 +41,7 @@ def resolve_device(requested: str = "auto") -> str:
 def save_json(path: str | Path, obj: Any) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
+    with path.open("w", encoding="utf-8") as fh:
         json.dump(obj, fh, indent=2, sort_keys=True, default=_json_default)
         fh.write("\n")
 
@@ -57,7 +57,7 @@ def _json_default(obj: Any) -> Any:
 
 
 def load_json(path: str | Path) -> Any:
-    with open(path, encoding="utf-8") as fh:
+    with Path(path).open(encoding="utf-8") as fh:
         return json.load(fh)
 
 

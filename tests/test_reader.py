@@ -53,9 +53,8 @@ def test_level_selection(small_slide):
 
 
 def test_invalid_level_raises(small_slide):
-    with SlideReader(small_slide) as reader:
-        with pytest.raises(SlideError):
-            reader.read_region(0, 0, 16, 16, level=99)
+    with SlideReader(small_slide) as reader, pytest.raises(SlideError):
+        reader.read_region(0, 0, 16, 16, level=99)
 
 
 def test_missing_file_raises(tmp_path):

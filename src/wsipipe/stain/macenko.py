@@ -23,9 +23,7 @@ def od_to_rgb(od: np.ndarray) -> np.ndarray:
     return np.clip(np.rint(rgb), 0, 255).astype(np.uint8)
 
 
-def _stain_matrix(
-    od_flat: np.ndarray, beta: float = 0.15, alpha: float = 1.0
-) -> np.ndarray:
+def _stain_matrix(od_flat: np.ndarray, beta: float = 0.15, alpha: float = 1.0) -> np.ndarray:
     """Estimate a 3x2 matrix of unit haematoxylin/eosin stain vectors."""
     # Remove near-transparent (glass) pixels: low optical density in all channels.
     keep = np.all(od_flat > beta, axis=1)

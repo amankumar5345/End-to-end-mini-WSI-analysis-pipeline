@@ -83,9 +83,7 @@ def test_tile_labels_and_ambiguity_removal():
 
 def test_tile_labels_threshold_changes_result():
     polys = parse_camelyon_xml_string(SYNTHETIC_XML)
-    labelled = label_tiles(
-        _tiles(), polys, downsample_by_level={0: 1.0}, tumour_threshold=0.6
-    )
+    labelled = label_tiles(_tiles(), polys, downsample_by_level={0: 1.0}, tumour_threshold=0.6)
     assert "half" not in labelled["tile_id"].tolist()
     assert "tumor" in labelled["tile_id"].tolist()
 

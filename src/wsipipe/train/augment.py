@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import random
-from typing import Callable
+from collections.abc import Callable
 
 import cv2
 import numpy as np
@@ -59,7 +59,7 @@ class TrainTransform:
     def _zoom(self, rgb: np.ndarray) -> np.ndarray:
         h, w = rgb.shape[:2]
         scale = random.uniform(0.85, 1.0)
-        crop = int(round(min(h, w) * scale))
+        crop = round(min(h, w) * scale)
         y0 = random.randint(0, h - crop)
         x0 = random.randint(0, w - crop)
         crop_img = rgb[y0 : y0 + crop, x0 : x0 + crop]
@@ -81,9 +81,7 @@ class TrainTransform:
         if random.random() < self.blur_p:
             rgb = cv2.GaussianBlur(rgb, (0, 0), sigmaX=random.uniform(0.3, 1.2))
         if rgb.shape[0] != self.input_size or rgb.shape[1] != self.input_size:
-            rgb = cv2.resize(
-                rgb, (self.input_size, self.input_size), interpolation=cv2.INTER_AREA
-            )
+            rgb = cv2.resize(rgb, (self.input_size, self.input_size), interpolation=cv2.INTER_AREA)
         tensor = torch.from_numpy(np.ascontiguousarray(rgb)).permute(2, 0, 1).float() / 255.0
         return (tensor - self.mean) / self.std
 

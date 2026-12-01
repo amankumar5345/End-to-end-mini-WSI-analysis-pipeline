@@ -123,7 +123,7 @@ class Config:
 
     @classmethod
     def load(cls, path: str | Path) -> Config:
-        with open(path, encoding="utf-8") as fh:
+        with Path(path).open(encoding="utf-8") as fh:
             raw = yaml.safe_load(fh) or {}
         return _build(cls, raw)
 
@@ -195,7 +195,7 @@ class TrainPipelineConfig:
 
     @classmethod
     def load(cls, path: str | Path) -> TrainPipelineConfig:
-        with open(path, encoding="utf-8") as fh:
+        with Path(path).open(encoding="utf-8") as fh:
             raw = yaml.safe_load(fh) or {}
         return _build(cls, raw)
 

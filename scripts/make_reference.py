@@ -10,7 +10,6 @@ import argparse
 from pathlib import Path
 
 import cv2
-import numpy as np
 
 from wsipipe.config import Config
 from wsipipe.io.reader import SlideReader
@@ -20,9 +19,7 @@ from wsipipe.utils import set_seed
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument(
-        "--slide", default="data/raw/openslide-sample/CMU-1-Small-Region.svs"
-    )
+    ap.add_argument("--slide", default="data/raw/openslide-sample/CMU-1-Small-Region.svs")
     ap.add_argument("--config", default="configs/default.yaml")
     ap.add_argument("--out", default="assets/stain_reference.png")
     args = ap.parse_args()
