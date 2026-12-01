@@ -44,7 +44,7 @@ class ImageReader:
             with Image.open(self.path) as pil:
                 pil.load()
                 rgb = np.asarray(pil.convert("RGB"), dtype=np.uint8)
-        except (UnidentifiedImageError, OSError) as exc:
+        except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
             raise ValueError(f"could not decode image: {exc}") from exc
         if rgb.shape[0] * rgb.shape[1] > MAX_IMAGE_PIXELS:
             raise ValueError(
@@ -194,7 +194,11 @@ def handle_from_path(
 
 def _detect_kind(path: Path, suffix: str) -> str:
     if suffix in SLIDE_SUFFIXES:
-        return "slide"
+        try:
+            with SlideReader(path):
+                return "slide"
+        except Exception as exc:
+            raise ValueError(f"OpenSlide could not read this slide: {exc}") from exc
     if suffix in IMAGE_SUFFIXES:
         # A .tif may be a pyramidal WSI or a plain image; OpenSlide decides.
         try:
@@ -283,11 +287,16 @@ def save_uploaded_file(
     if not path.exists():
         with path.open("wb") as fh:
             fh.write(data)
+    try:
+        kind = _detect_kind(path, suffix)
+    except Exception:
+        path.unlink(missing_ok=True)
+        raise
     handle = SlideHandle(
         path=str(path),
         display_name=Path(filename).name,
         signature=digest,
-        kind=_detect_kind(path, suffix),
+        kind=kind,
         size_bytes=len(data),
         source="upload",
     )

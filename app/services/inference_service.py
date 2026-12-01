@@ -128,11 +128,15 @@ def model_specs() -> tuple[list[ModelSpec], list[dict[str, str]]]:
     for key, label, path in MODEL_SPECS:
         meta = _model_meta(path)
         if meta is None:
+            try:
+                display_path = str(path.relative_to(ROOT))
+            except ValueError:
+                display_path = str(path)
             missing.append(
                 {
                     "key": key,
                     "label": label,
-                    "path": str(path.relative_to(ROOT)),
+                    "path": display_path,
                     "reason": "model or metadata JSON is missing",
                 }
             )

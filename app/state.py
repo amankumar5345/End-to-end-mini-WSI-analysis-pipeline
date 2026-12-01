@@ -35,6 +35,7 @@ SS_CANCEL_INFER = "wsipipe.cancel_inference"
 SS_LAST_SUMMARY = "wsipipe.last_summary"
 SS_ACTIVE_MODEL = "wsipipe.active_model"
 SS_UPLOADED_TILES = "wsipipe.uploaded_tiles"
+SS_INFER_JOB = "wsipipe.infer_job"
 
 DEFAULT_MAX_TILES = 400
 PREVIEW_MAX_PX = 1400
@@ -148,8 +149,8 @@ def set_stain_method(value: str) -> None:
     st.session_state[SS_LAST_SUMMARY] = None
 
 
-def prediction_key(model_key: str, stain_method: str, threshold: float) -> str:
-    return f"{model_key}|{stain_method}|{threshold:.3f}|{st.session_state.get(SS_MAX_TILES)}"
+def prediction_key(model_key: str, stain_method: str) -> str:
+    return f"{model_key}|{stain_method}|{st.session_state.get(SS_MAX_TILES)}"
 
 
 def get_prediction(key: str) -> PredictionResult | None:
@@ -180,6 +181,14 @@ def uploaded_tiles() -> list[dict]:
 
 def set_uploaded_tiles(tiles: list[dict]) -> None:
     st.session_state[SS_UPLOADED_TILES] = tiles
+
+
+def get_infer_job():
+    return st.session_state.get(SS_INFER_JOB)
+
+
+def set_infer_job(job) -> None:
+    st.session_state[SS_INFER_JOB] = job
 
 
 def temp_dir() -> Path:
@@ -231,6 +240,7 @@ def reset_session() -> None:
         SS_SELECTED_TILE,
         SS_UPLOAD_HASH,
         SS_UPLOADED_TILES,
+        SS_INFER_JOB,
     ]:
         st.session_state.pop(key, None)
     init_state()

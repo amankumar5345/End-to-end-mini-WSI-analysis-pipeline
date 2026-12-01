@@ -39,6 +39,12 @@ def slide_info(handle: SlideHandle) -> dict[str, Any]:
         }
 
 
+@st.cache_data(show_spinner=False, max_entries=64)
+def tile_rgb(handle: SlideHandle, x: int, y: int, size: int, level: int) -> np.ndarray:
+    with slides.open_reader(handle) as reader:
+        return reader.read_region(int(x), int(y), int(size), int(size), int(level))
+
+
 @st.cache_resource(show_spinner=False, max_entries=8)
 def normalizer(method: str, reference_rgb: np.ndarray, cfg_dict: dict[str, Any]):
     cfg = Config.from_dict(cfg_dict)
