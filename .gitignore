@@ -26,6 +26,7 @@ htmlcov/
 # --- Data (never commit slides or derived data) ---
 /data/
 *.svs
+!app/sample_data/*.svs
 *.ndpi
 *.mrxs
 *.tif
@@ -58,4 +59,5 @@ tools/
 install.log
 download*.log
 *.egg-info/
+
 

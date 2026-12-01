@@ -1,0 +1,138 @@
+{
+  "best_epoch": 1,
+  "class_weights": [
+    1.0,
+    1.0
+  ],
+  "config": {
+    "data": {
+      "class_names": [
+        "normal",
+        "tumour"
+      ],
+      "manifest": "data/processed/synthetic_smoke/manifest.parquet",
+      "num_classes": 2,
+      "num_workers": 0,
+      "provenance": "synthetic_smoke",
+      "slide_paths": "data/processed/synthetic_smoke/slides.csv",
+      "split": "data/processed/synthetic_smoke/splits.csv",
+      "stain_method": "none",
+      "stain_reference": null,
+      "synthetic": true
+    },
+    "device": "auto",
+    "eval": {
+      "bootstrap_n": 200,
+      "bootstrap_seed": 42,
+      "confusion_threshold": 0.5
+    },
+    "model": {
+      "arch": "resnet18",
+      "batch_size": 16,
+      "class_names": [
+        "normal",
+        "tumour"
+      ],
+      "device": "auto",
+      "input_size": 224,
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "num_classes": 2,
+      "pretrained": true,
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ],
+      "weights": null
+    },
+    "seed": 42,
+    "train": {
+      "amp": true,
+      "batch_size": 16,
+      "class_weights": null,
+      "early_stopping_patience": 3,
+      "epochs": 2,
+      "focal_gamma": 2.0,
+      "grad_clip": 0.0,
+      "label_smoothing": 0.0,
+      "limit_train_batches": 0,
+      "limit_val_batches": 0,
+      "loss": "ce",
+      "lr": 0.0003,
+      "output_dir": "weights/smoke",
+      "scheduler": "cosine",
+      "seed": 42,
+      "tensorboard": true,
+      "use_class_weights": true,
+      "warmup_epochs": 0,
+      "weight_decay": 0.01
+    }
+  },
+  "device": "cpu",
+  "epochs_run": 2,
+  "provenance": "synthetic_smoke",
+  "synthetic_data": true,
+  "test": {
+    "accuracy": 1.0,
+    "auc": 1.0,
+    "confusion": {
+      "fn": 0,
+      "fp": 0,
+      "tn": 30,
+      "tp": 30
+    },
+    "f1": 1.0,
+    "loss": 5.167630115465727e-06,
+    "n": 60,
+    "precision": 1.0,
+    "recall": 1.0,
+    "threshold": 0.5
+  },
+  "test_bootstrap_by_slide": {
+    "accuracy": {
+      "ci_high": 1.0,
+      "ci_low": 1.0,
+      "mean": 1.0,
+      "point": 1.0
+    },
+    "auc": {
+      "ci_high": 1.0,
+      "ci_low": 1.0,
+      "mean": 1.0,
+      "point": 1.0
+    },
+    "f1": {
+      "ci_high": 1.0,
+      "ci_low": 0.0,
+      "mean": 0.81,
+      "point": 1.0
+    },
+    "n_slides": {
+      "ci_high": 0.0,
+      "ci_low": 0.0,
+      "mean": 2.0,
+      "point": 2.0
+    },
+    "precision": {
+      "ci_high": 1.0,
+      "ci_low": 0.0,
+      "mean": 0.81,
+      "point": 1.0
+    },
+    "recall": {
+      "ci_high": 1.0,
+      "ci_low": 0.0,
+      "mean": 0.81,
+      "point": 1.0
+    }
+  },
+  "test_slides": 2,
+  "test_tiles": 60,
+  "train_slides": 8,
+  "train_tiles": 240,
+  "val_tiles": 60
+}

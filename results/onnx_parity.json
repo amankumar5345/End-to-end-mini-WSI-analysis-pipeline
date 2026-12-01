@@ -1,0 +1,6 @@
+{
+  "max_abs_diff": 1.9073486328125e-06,
+  "mean_abs_diff": 9.179115068036481e-07,
+  "n_inputs": 5,
+  "passed_1e-4": true
+}

@@ -86,3 +86,33 @@ def test_min_tissue_fraction_suppresses_speckle():
     img[10:14, 10:14] = (200, 150, 180)
     cfg = TissueConfig(min_tissue_fraction=0.01, min_object_px=1)
     assert detect_tissue(img, cfg).sum() == 0
+
+
+def test_manual_threshold_and_value_channel():
+    img = pink_tissue(256)
+    manual = detect_tissue(
+        img,
+        TissueConfig(threshold_mode="manual", manual_threshold=20, min_object_px=1),
+    )
+    assert manual.mean() > 0.1
+    empty = detect_tissue(
+        img,
+        TissueConfig(threshold_mode="manual", manual_threshold=250, min_object_px=1),
+    )
+    assert empty.sum() == 0
+    value = detect_tissue(
+        img, TissueConfig(channel="value", threshold_mode="otsu", min_object_px=1)
+    )
+    assert value[128, 128] == 1
+    combined = detect_tissue(
+        img, TissueConfig(channel="max_sv", threshold_mode="otsu", min_object_px=1)
+    )
+    assert combined.mean() > 0.1
+
+
+def test_invalid_tissue_channels_raise():
+    img = pink_tissue(64)
+    with pytest.raises(ValueError):
+        detect_tissue(img, TissueConfig(channel="blue"))
+    with pytest.raises(ValueError):
+        detect_tissue(img, TissueConfig(threshold_mode="magic"))

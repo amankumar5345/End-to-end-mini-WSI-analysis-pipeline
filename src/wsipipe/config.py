@@ -39,9 +39,17 @@ class IOConfig:
 
 @dataclasses.dataclass
 class TissueConfig:
-    """HSV saturation + Otsu tissue detection (guide Phase 1)."""
+    """Colour-channel thresholding + morphology tissue detection.
+
+    Defaults reproduce the guide's saturation/Otsu recipe. The demo UI can
+    switch the input channel and use a manual threshold; those options are
+    persisted with the rest of the config.
+    """
 
     sat_min: int = 8
+    channel: str = "saturation"  # saturation | value | max_sv
+    threshold_mode: str = "otsu"  # otsu | manual
+    manual_threshold: int = 0
     otsu_scale: float = 1.0
     morph_kernel: int = 7
     fill_holes: bool = True
@@ -127,6 +135,10 @@ class Config:
             raw = yaml.safe_load(fh) or {}
         return _build(cls, raw)
 
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Config:
+        return _build(cls, data)
+
     def to_dict(self) -> dict[str, Any]:
         return dataclasses.asdict(self)
 
@@ -198,6 +210,10 @@ class TrainPipelineConfig:
         with Path(path).open(encoding="utf-8") as fh:
             raw = yaml.safe_load(fh) or {}
         return _build(cls, raw)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> TrainPipelineConfig:
+        return _build(cls, data)
 
     def to_dict(self) -> dict[str, Any]:
         return dataclasses.asdict(self)

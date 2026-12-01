@@ -1,0 +1,1 @@
+﻿"""wsipipe Streamlit demo application."""

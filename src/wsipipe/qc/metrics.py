@@ -91,7 +91,6 @@ def assess_tile(
     *,
     tissue_fraction: float | None = None,
 ) -> TileQCMetrics:
-    thresholds = thresholds or QCThresholds()
     m = TileQCMetrics(
         lap_var=variance_of_laplacian(rgb),
         tenengrad=tenengrad(rgb),
@@ -101,21 +100,44 @@ def assess_tile(
         fold_fraction=fold_fraction(rgb),
         tissue_fraction=1.0 if tissue_fraction is None else float(tissue_fraction),
     )
+    return apply_thresholds(m, thresholds or QCThresholds())
+
+
+def apply_thresholds(
+    metrics: TileQCMetrics,
+    thresholds: QCThresholds,
+    *,
+    tissue_fraction: float | None = None,
+) -> TileQCMetrics:
+    """Re-apply QC thresholds to already measured metrics.
+
+    The UI keeps raw tile scores cached and calls this on every threshold
+    change, so sliders do not re-read the slide or recompute image metrics.
+    """
+    tf = metrics.tissue_fraction if tissue_fraction is None else float(tissue_fraction)
     reasons: list[str] = []
-    if m.lap_var < thresholds.lap_var_min:
+    if metrics.lap_var < thresholds.lap_var_min:
         reasons.append("blur_laplacian")
-    if m.tenengrad < thresholds.tenengrad_min:
+    if metrics.tenengrad < thresholds.tenengrad_min:
         reasons.append("blur_tenengrad")
-    if m.fft_hf_ratio < thresholds.fft_hf_ratio_min:
+    if metrics.fft_hf_ratio < thresholds.fft_hf_ratio_min:
         reasons.append("blur_fft")
-    if m.gray_std < thresholds.gray_std_min:
+    if metrics.gray_std < thresholds.gray_std_min:
         reasons.append("low_contrast")
-    if m.ink_fraction > thresholds.max_ink_fraction:
+    if metrics.ink_fraction > thresholds.max_ink_fraction:
         reasons.append("ink")
-    if m.fold_fraction > thresholds.max_fold_fraction:
+    if metrics.fold_fraction > thresholds.max_fold_fraction:
         reasons.append("fold")
-    if tissue_fraction is not None and tissue_fraction < thresholds.min_tissue_fraction:
+    if tf < thresholds.min_tissue_fraction:
         reasons.append("low_tissue")
-    m.reasons = reasons
-    m.passed = not reasons
-    return m
+    return TileQCMetrics(
+        lap_var=metrics.lap_var,
+        tenengrad=metrics.tenengrad,
+        fft_hf_ratio=metrics.fft_hf_ratio,
+        gray_std=metrics.gray_std,
+        ink_fraction=metrics.ink_fraction,
+        fold_fraction=metrics.fold_fraction,
+        tissue_fraction=tf,
+        passed=not reasons,
+        reasons=reasons,
+    )

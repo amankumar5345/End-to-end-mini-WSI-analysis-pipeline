@@ -71,16 +71,39 @@ def detect_tissue(
     rgb = np.ascontiguousarray(rgb[:, :, :3]).astype(np.uint8, copy=False)
     hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
     sat = hsv[:, :, 1]
+    value = hsv[:, :, 2]
+
+    if cfg.channel == "saturation":
+        signal = sat
+    elif cfg.channel == "value":
+        # Tissue is darker than glass, so invert the value channel.
+        signal = 255 - value
+    elif cfg.channel == "max_sv":
+        signal = np.maximum(sat, 255 - value)
+    else:
+        raise ValueError(f"unknown tissue channel {cfg.channel!r}; use saturation, value or max_sv")
 
     # Fully white / zero-saturation image: Otsu would otherwise still return a
     # threshold of 0 and produce noise-like speckle on compressed slides.
     if int(sat.max()) < cfg.sat_min:
         mask = np.zeros(sat.shape, dtype=np.uint8)
         if return_debug:
-            return mask, {"sat": sat, "thresh": np.array(0, dtype=np.float32)}
+            return mask, {
+                "sat": sat,
+                "signal": signal,
+                "thresh": np.array(0, dtype=np.float32),
+            }
         return mask
 
-    thresh_value, raw = cv2.threshold(sat, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    if cfg.threshold_mode == "otsu":
+        thresh_value, raw = cv2.threshold(signal, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    elif cfg.threshold_mode == "manual":
+        thresh_value = int(cfg.manual_threshold)
+        if not 0 <= thresh_value <= 255:
+            raise ValueError("manual_threshold must be in [0, 255]")
+        _, raw = cv2.threshold(signal, thresh_value, 255, cv2.THRESH_BINARY)
+    else:
+        raise ValueError(f"unknown threshold_mode {cfg.threshold_mode!r}; use otsu or manual")
     mask = (raw > 0).astype(np.uint8)
 
     k = max(1, int(cfg.morph_kernel))
@@ -98,7 +121,11 @@ def detect_tissue(
         mask = np.zeros_like(mask)
 
     if return_debug:
-        return mask, {"sat": sat, "thresh": np.array(thresh_value, dtype=np.float32)}
+        return mask, {
+            "sat": sat,
+            "signal": signal,
+            "thresh": np.array(thresh_value, dtype=np.float32),
+        }
     return mask
 
 

@@ -1,0 +1,7 @@
+slide,status,vendor,width,height,levels,mpp_x,objective_power,tissue_fraction,tiles_total,tiles_qc,qc_pass_rate,pct_blurred,pct_ink,pct_fold,pct_low_contrast,lap_var_median,tiles_parquet,qc_json,qc_heatmap
+CMU-1-Small-Region.svs,ok,aperio,2220,2967,1,0.499,20.0,0.3638,33,33,0.9697,0.0,0.0,0.0303,0.0,1826.51,outputs\survey\CMU-1-Small-Region\tiles.parquet,outputs\survey\CMU-1-Small-Region\qc_report.json,outputs\survey\CMU-1-Small-Region\qc_heatmap.png
+CMU-1.svs,ok,aperio,46000,32914,3,0.499,20.0,0.1871,300,300,0.9933,0.0,0.0,0.0067,0.0,1267.95,outputs\survey\CMU-1\tiles.parquet,outputs\survey\CMU-1\qc_report.json,outputs\survey\CMU-1\qc_heatmap.png
+CMU-2.svs,ok,aperio,78000,30462,4,0.499,20.0,0.253,300,300,0.9967,0.0033,0.0,0.0,0.0,1851.49,outputs\survey\CMU-2\tiles.parquet,outputs\survey\CMU-2\qc_report.json,outputs\survey\CMU-2\qc_heatmap.png
+CMU-3.svs,ok,aperio,66000,45402,4,0.499,20.0,0.1259,300,300,0.89,0.1067,0.0,0.0033,0.0533,1077.6,outputs\survey\CMU-3\tiles.parquet,outputs\survey\CMU-3\qc_report.json,outputs\survey\CMU-3\qc_heatmap.png
+JP2K-33003-1.svs,ok,aperio,15374,17497,3,0.2498,40.0,0.4015,300,300,0.4067,0.5933,0.0,0.0,0.4433,1808.83,outputs\survey\JP2K-33003-1\tiles.parquet,outputs\survey\JP2K-33003-1\qc_report.json,outputs\survey\JP2K-33003-1\qc_heatmap.png
+Huron-1-40x.tif,ok,huron,12040,21006,3,0.2,,0.9325,300,300,0.96,0.04,0.0,0.0,0.0,354.77,outputs\survey\Huron-1-40x\tiles.parquet,outputs\survey\Huron-1-40x\qc_report.json,outputs\survey\Huron-1-40x\qc_heatmap.png

@@ -1,0 +1,103 @@
+{
+  "cpp_fp32": {
+    "accuracy": 1.0,
+    "auc": 1.0,
+    "confusion": {
+      "fn": 0,
+      "fp": 0,
+      "tn": 16,
+      "tp": 16
+    },
+    "f1": 1.0,
+    "latency_ms_mean": 17.01030625,
+    "latency_ms_p50": 17.49255,
+    "latency_ms_p95": 20.915039999999998,
+    "n": 32,
+    "precision": 1.0,
+    "recall": 1.0,
+    "threshold": 0.5,
+    "throughput_tiles_per_s": 58.78788925390453
+  },
+  "cpp_int8": {
+    "accuracy": 1.0,
+    "auc": 1.0,
+    "confusion": {
+      "fn": 0,
+      "fp": 0,
+      "tn": 16,
+      "tp": 16
+    },
+    "f1": 1.0,
+    "latency_ms_mean": 13.1366875,
+    "latency_ms_p50": 13.13035,
+    "latency_ms_p95": 16.720615,
+    "n": 32,
+    "precision": 1.0,
+    "recall": 1.0,
+    "threshold": 0.5,
+    "throughput_tiles_per_s": 76.12269074681117
+  },
+  "note": "Python benchmarks ran on Windows; C++ benchmarks ran in WSL2 Ubuntu on the same machine. OS/runtime differences affect absolute latency; parity compares identical tiles and models.",
+  "provenance": "synthetic_smoke",
+  "python_cpp_parity": {
+    "cpp_vs_python_fp32": {
+      "max_abs_diff": 4.76837158203125e-07,
+      "mean_abs_diff": 1.285198578370404e-07,
+      "passed_1e-4": true
+    },
+    "cpp_vs_python_int8": {
+      "max_abs_diff": 4.566078185552769e-07,
+      "mean_abs_diff": 1.4751596359339826e-07,
+      "passed_1e-4": true
+    },
+    "n_tiles": 32
+  },
+  "python_fp32": {
+    "accuracy": 1.0,
+    "auc": 1.0,
+    "confusion": {
+      "fn": 0,
+      "fp": 0,
+      "tn": 30,
+      "tp": 30
+    },
+    "f1": 1.0,
+    "latency_ms_mean": 10.96809666661708,
+    "latency_ms_p50": 10.888100000101986,
+    "latency_ms_p95": 12.008269999478216,
+    "n": 60,
+    "precision": 1.0,
+    "recall": 1.0,
+    "threshold": 0.5,
+    "throughput_tiles_per_s": 91.17352175091949
+  },
+  "python_host": {
+    "onnxruntime": "1.31.0",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "processor": "AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "python": "3.11.4"
+  },
+  "python_int8": {
+    "accuracy": 1.0,
+    "auc": 1.0,
+    "confusion": {
+      "fn": 0,
+      "fp": 0,
+      "tn": 30,
+      "tp": 30
+    },
+    "f1": 1.0,
+    "latency_ms_mean": 9.260556666625538,
+    "latency_ms_p50": 9.298699999817472,
+    "latency_ms_p95": 10.347510000519833,
+    "n": 60,
+    "precision": 1.0,
+    "recall": 1.0,
+    "threshold": 0.5,
+    "throughput_tiles_per_s": 107.98486916061287
+  },
+  "synthetic_data": true
+}

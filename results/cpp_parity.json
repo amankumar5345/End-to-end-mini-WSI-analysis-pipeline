@@ -1,0 +1,13 @@
+{
+  "cpp_vs_python_fp32": {
+    "max_abs_diff": 4.76837158203125e-07,
+    "mean_abs_diff": 1.285198578370404e-07,
+    "passed_1e-4": true
+  },
+  "cpp_vs_python_int8": {
+    "max_abs_diff": 4.566078185552769e-07,
+    "mean_abs_diff": 1.4751596359339826e-07,
+    "passed_1e-4": true
+  },
+  "n_tiles": 32
+}

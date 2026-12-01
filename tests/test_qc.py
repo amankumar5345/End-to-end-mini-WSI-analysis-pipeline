@@ -9,6 +9,7 @@ import pytest
 from tests.conftest import checkerboard, pink_tissue
 from wsipipe.config import QCThresholds
 from wsipipe.qc.metrics import (
+    apply_thresholds,
     assess_tile,
     fft_high_frequency_ratio,
     fold_fraction,
@@ -89,3 +90,27 @@ def test_metrics_dict_is_json_friendly():
         "ink_fraction",
         "fold_fraction",
     }.issubset(m.to_dict())
+
+
+def test_thresholds_can_be_reapplied_without_recomputing_metrics():
+    m = assess_tile(pink_tissue(256), QCThresholds())
+    relaxed = apply_thresholds(
+        m,
+        QCThresholds(
+            lap_var_min=0,
+            tenengrad_min=0,
+            fft_hf_ratio_min=0,
+            gray_std_min=0,
+            max_ink_fraction=1,
+            max_fold_fraction=1,
+            min_tissue_fraction=0,
+        ),
+    )
+    assert relaxed.passed
+    assert relaxed.reasons == []
+    strict = apply_thresholds(m, QCThresholds(lap_var_min=1e9))
+    assert not strict.passed
+    assert "blur_laplacian" in strict.reasons
+    # Raw measurements are unchanged by thresholding.
+    assert strict.lap_var == m.lap_var
+    assert strict.tenengrad == m.tenengrad
