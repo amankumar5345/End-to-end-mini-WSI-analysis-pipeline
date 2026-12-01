@@ -256,7 +256,7 @@ with detail_right:
         hide_index=True,
         width="stretch",
     )
-st.caption("Grad-CAM is not implemented in this repository, so no explanation overlay is shown.")
+st.caption("QC metrics are measured from the tile pixels at the stored coordinates.")
 
 layout.section("Ad hoc tile inference", "Upload a tile or score tiles added on Home.")
 if spec is None:
