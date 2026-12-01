@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from wsipipe import __version__
-from wsipipe.config import Config, load_config
+from wsipipe.config import load_config
 from wsipipe.io.reader import SlideReader
 from wsipipe.pipeline import (
     prepare_tissue,
@@ -90,10 +90,13 @@ def cmd_run(args: argparse.Namespace) -> int:
         weights=args.weights,
         device=args.device or cfg.model.device,
     )
-    print(
-        f"tiles={result['tiles_total']} qc_passed={result['tiles_passed']} "
-        f"scored={result['tiles_scored']} mean_prob={result['mean_probability']:.4f}"
-    )
+    probs = result.get("probabilities", {})
+    mean_prob = probs.get("mean_probability")
+    base = f"tiles={result['tiles_total']} qc_passed={result['tiles_passed']} scored={result['tiles_scored']}"
+    if mean_prob is not None:
+        print(f"{base} mean_prob={mean_prob:.4f}")
+    else:
+        print(base)
     _print_paths("run outputs:", result["artifacts"])
     return 0
 

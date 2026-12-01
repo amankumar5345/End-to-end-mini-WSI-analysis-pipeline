@@ -29,9 +29,7 @@ from wsipipe.tissue.detect import TissueMask, detect_tissue_slide
 from wsipipe.utils import save_json
 
 
-def prepare_tissue(
-    reader: SlideReader, cfg: Config
-) -> tuple[TissueMask, np.ndarray]:
+def prepare_tissue(reader: SlideReader, cfg: Config) -> tuple[TissueMask, np.ndarray]:
     tissue = detect_tissue_slide(reader, cfg.tissue, max_px=cfg.io.mask_max_px)
     thumb = reader.thumbnail(max_px=cfg.io.thumbnail_max_px)
     return tissue, thumb
@@ -107,9 +105,7 @@ def qc_slide(
         rgb = reader.read_region(
             int(row.x), int(row.y), int(row.size), int(row.size), int(row.level)
         )
-        metrics = assess_tile(
-            rgb, cfg.qc.thresholds, tissue_fraction=float(row.tissue_fraction)
-        )
+        metrics = assess_tile(rgb, cfg.qc.thresholds, tissue_fraction=float(row.tissue_fraction))
         record = {
             "tile_id": row.tile_id,
             "slide_id": row.slide_id,
@@ -143,7 +139,7 @@ def qc_slide(
         reader.dimensions,
         out_dir / "qc_heatmap.png",
         title=f"QC: {grid.slide_id}",
-        level_downsamples={i: ds_i for i, ds_i in enumerate(reader.level_downsamples)},
+        level_downsamples=dict(enumerate(reader.level_downsamples)),
     )
     return qc_df, summary, {"json": json_path, "csv": csv_path, "heatmap": heatmap_path}
 
