@@ -1,0 +1,27 @@
+[server]
+headless = true
+maxUploadSize = 200
+runOnSave = false
+fileWatcherType = "auto"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#0F766E"
+backgroundColor = "#FBFCFB"
+secondaryBackgroundColor = "#F1F6F4"
+textColor = "#15211E"
+linkColor = "#0F766E"
+borderColor = "#D6E3DE"
+font = "sans serif"
+baseRadius = "0.6rem"
+showWidgetBorder = true
+showSidebarBorder = true
+
+[theme.sidebar]
+backgroundColor = "#F7FAF8"
+secondaryBackgroundColor = "#ECF3F0"
+textColor = "#15211E"
+borderColor = "#D6E3DE"

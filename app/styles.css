@@ -1,0 +1,156 @@
+/* wsipipe demo — small, deliberate layer on top of the native Streamlit theme. */
+
+.stApp {
+  background:
+    radial-gradient(1200px 420px at 12% -8%, rgba(15, 118, 110, 0.07), transparent 60%),
+    #fbfcfb;
+}
+
+.block-container {
+  max-width: 1480px;
+  padding-top: 1.8rem;
+  padding-bottom: 3rem;
+}
+
+h1, h2, h3 {
+  letter-spacing: -0.025em;
+}
+
+.st-key-hero {
+  background: linear-gradient(135deg, #0b3b36 0%, #0f766e 58%, #14958a 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 22px;
+  padding: 2.1rem 2.3rem 1.9rem;
+  margin-bottom: 1.2rem;
+  color: #f3fbf8;
+}
+
+.st-key-hero h1 {
+  color: #ffffff;
+  font-size: clamp(2rem, 3.6vw, 3.1rem);
+  line-height: 1.05;
+  margin-bottom: 0.6rem;
+}
+
+.st-key-hero p {
+  color: #d6f2eb;
+  font-size: 1.02rem;
+  max-width: 850px;
+}
+
+.st-key-disclaimer {
+  border-left: 4px solid #b45309;
+  background: #fff8ed;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  color: #6b3d08;
+  font-size: 0.9rem;
+  margin: 0.4rem 0 1.2rem;
+}
+
+.st-key-pipeline-diagram {
+  margin: 0.6rem 0 0.2rem;
+}
+
+.wsipipe-diagram {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.2rem 0;
+}
+
+.wsipipe-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #ffffff;
+  border: 1px solid #cfe0da;
+  border-radius: 999px;
+  color: #134e48;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding: 0.38rem 0.72rem;
+  white-space: nowrap;
+}
+
+.wsipipe-stage.is-active {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+}
+
+.wsipipe-arrow {
+  color: #7a958e;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.wsipipe-status {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+}
+
+.wsipipe-status-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  color: #3f524d;
+}
+
+.wsipipe-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #c9d6d1;
+  flex: 0 0 auto;
+}
+
+.wsipipe-status-dot.done {
+  background: #0f766e;
+}
+
+.wsipipe-note {
+  background: #f4f8f6;
+  border: 1px solid #d6e3de;
+  border-radius: 10px;
+  color: #40544e;
+  font-size: 0.84rem;
+  padding: 0.7rem 0.9rem;
+}
+
+.wsipipe-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 1rem;
+  margin: 0.2rem 0 0.9rem;
+  font-size: 0.8rem;
+  color: #40544e;
+}
+
+.wsipipe-legend-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 0.35rem;
+  vertical-align: -1px;
+}
+
+.wsipipe-kpi-note {
+  color: #60736d;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.stButton > button[kind="primary"] {
+  border-radius: 999px;
+}
+
+code {
+  font-size: 0.82rem;
+}
