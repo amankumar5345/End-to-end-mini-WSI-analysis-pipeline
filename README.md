@@ -336,8 +336,9 @@ downloaded.
    this repo, so QC accuracy is **NOT RUN**.
 
 5. **Verify the CAMELYON XML group convention** on the first real annotation
-   file (`_2` / group name containing "Tumor"). The parser is unit-tested on
-   synthetic XML only.
+   file. This has been checked against official `tumor_001.xml`, `tumor_002.xml`,
+   `tumor_111.xml` and `test_001.xml`: they use `PartOfGroup="Tumor"` directly;
+   numeric exports use `_0`/`_1` as tumour and `_2` as cut-out/non-tumour.
 
 6. **Optional items**: attention MIL, U-Net nuclei segmentation, Grad-CAM,
    Streamlit demo, HistoQC comparison â€” all **NOT RUN**.

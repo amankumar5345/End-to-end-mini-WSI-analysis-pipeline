@@ -5,6 +5,7 @@ from __future__ import annotations
 import pandas as pd
 
 from wsipipe.data.labels import (
+    _is_tumour_group,
     class_balance,
     label_tiles,
     parse_camelyon_xml_string,
@@ -14,7 +15,7 @@ from wsipipe.data.labels import (
 SYNTHETIC_XML = """<?xml version="1.0"?>
 <ASAP_Annotations>
   <Annotations>
-    <Annotation Name="Annotation 0" Type="Polygon" PartOfGroup="_2" Coordinates="0">
+    <Annotation Name="Annotation 0" Type="Polygon" PartOfGroup="Tumor" Coordinates="0">
       <Coordinates>
       <Coordinate Order="0" X="0" Y="0"/>
       <Coordinate Order="1" X="128" Y="0"/>
@@ -22,7 +23,7 @@ SYNTHETIC_XML = """<?xml version="1.0"?>
       <Coordinate Order="3" X="0" Y="64"/>
       </Coordinates>
     </Annotation>
-    <Annotation Name="Annotation 1" Type="Polygon" PartOfGroup="_0" Coordinates="0">
+    <Annotation Name="Annotation 1" Type="Polygon" PartOfGroup="_2" Coordinates="0">
       <Coordinates>
       <Coordinate Order="0" X="300" Y="300"/>
       <Coordinate Order="1" X="400" Y="300"/>
@@ -32,8 +33,8 @@ SYNTHETIC_XML = """<?xml version="1.0"?>
     </Annotation>
   </Annotations>
   <AnnotationGroups>
-    <Group Name="Tumor" PartOfGroup="_2" Color="#F4FA58"/>
-    <Group Name="Exclude" PartOfGroup="_0" Color="#000000"/>
+    <Group Name="Tumor" PartOfGroup="None" Color="#F4FA58"/>
+    <Group Name="Exclude" PartOfGroup="_2" Color="#000000"/>
   </AnnotationGroups>
 </ASAP_Annotations>
 """
@@ -109,3 +110,14 @@ def test_class_balance_counts():
     assert bal["overall"]["tiles"] == 4
     assert bal["overall"]["tiles_tumour"] == 2
     assert bal["overall"]["slides_tumour"] == 1
+
+
+def test_camelyon_group_conventions():
+    # Official CAMELYON16: direct "Tumor" annotations, or numeric _0/_1 tumor
+    # and _2 cut-out/non-tumor.
+    assert _is_tumour_group("Tumor", {"None": "Tumor"})
+    assert _is_tumour_group("_0", {})
+    assert _is_tumour_group("_1", {})
+    assert not _is_tumour_group("_2", {})
+    assert not _is_tumour_group("Exclude", {"Exclude": "Exclude"})
+    assert not _is_tumour_group("Normal", {"Normal": "Normal"})

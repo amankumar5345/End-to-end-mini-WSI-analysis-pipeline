@@ -1,13 +1,15 @@
 """CAMELYON16 XML annotation parsing and tile labelling.
 
 The XML format is ASAP: polygons with a ``PartOfGroup`` reference to an
-``AnnotationGroup``. Tumour regions in CAMELYON16 are stored in group ``_2``
-(or a group whose name contains "tumor"/"tumour"); other groups are exclusions
-(e.g. artefacts) and are ignored.
+``AnnotationGroup``. Official CAMELYON16 files either use
+``PartOfGroup="Tumor"`` directly, or the numeric convention ``_0``/``_1`` =
+tumour and ``_2`` = cut-out/non-tumour. Exclude/Normal groups are always
+excluded. This was verified against the official ``tumor_001.xml``,
+``tumor_002.xml``, ``tumor_111.xml`` and ``test_001.xml`` files.
 
-Real CAMELYON16 XML files were not available in this environment (registration
-required); the parser and labelling rules are unit-tested on synthetic XML that
-follows the official schema. See docs/decisions.md D8.
+Real CAMELYON16 XML files were not used for training in this environment
+(dataset not downloaded); the parser and labelling rules are unit-tested and
+were smoke-checked on those four real files. See docs/decisions.md D8.
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ import pandas as pd
 from shapely.geometry import Polygon, box
 from shapely.strtree import STRtree
 
-EXCLUDED_NAMES = ("exclude", "normal", "negative")
+EXCLUDED_NAMES = ("exclude", "exclusion", "normal", "negative")
 
 
 @dataclass(frozen=True)
@@ -31,14 +33,23 @@ class AnnotationPolygon:
 
 
 def _is_tumour_group(part_of_group: str, groups: dict[str, str]) -> bool:
-    name = groups.get(part_of_group, "").lower()
-    if any(bad in name for bad in EXCLUDED_NAMES):
+    """Decide whether an ASAP group is tumour.
+
+    CAMELYON16 files use either ``PartOfGroup="Tumor"`` directly or the
+    numeric convention ``_0``/``_1`` = tumour and ``_2`` = cut-out/non-tumour
+    (confirmed against the official annotations and DIDSR's data description).
+    Group names containing "Exclude"/"Normal" always win as exclusions.
+    """
+    part = (part_of_group or "").strip()
+    name = groups.get(part, "").strip()
+    combined = f"{part} {name}".lower()
+    if any(bad in combined for bad in EXCLUDED_NAMES):
         return False
-    if "tumour" in name or "tumor" in name:
+    if part in {"_0", "_1"}:
         return True
-    # CAMELYON16 convention: group "_2" is tumour. Some exports name it
-    # "Tumor", which is handled above.
-    return part_of_group == "_2"
+    if part == "_2":
+        return False
+    return "tumour" in combined or "tumor" in combined
 
 
 def parse_camelyon_xml(xml_path: str | Path) -> list[AnnotationPolygon]:

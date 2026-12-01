@@ -147,3 +147,22 @@ bar geometry is now clamped. This was a real test-discovered bug.
    centre.
 4. Full-slide inference throughput with tile caching, GPU, and INT8.
 5. MIL and nuclei segmentation as separate, independently evaluated modules.
+
+## 13. CAMELYON16 annotation groups were mapped backwards
+
+When preparing real-data training, the official annotation files were inspected
+instead of trusting the earlier assumption. `tumor_001.xml`, `tumor_002.xml`,
+`tumor_111.xml` and `test_001.xml` all use `PartOfGroup="Tumor"` directly, and
+the CAMELYON data description states that numeric groups `_0` and `_1` are
+tumour while `_2` is cut-out/non-tumour.
+
+The original parser treated `_2` as tumour and ignored direct `"Tumor"` parts,
+which would have produced zero tumour labels on the real files. The parser now:
+
+* recognises direct `Tumor`/`Tumour` parts,
+* treats `_0`/`_1` as tumour and `_2` as exclusion,
+* always honours Exclude/Normal group names,
+* is unit-tested for all three cases and smoke-checked on the four official XML
+  files (30, 2, 1 and 9 tumour polygons parsed respectively).
+
+This bug was caught before any real training run, so no metric was affected.

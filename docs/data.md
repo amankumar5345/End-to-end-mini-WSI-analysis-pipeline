@@ -53,7 +53,9 @@ script.
 ## Labels and privacy
 
 * No PHI is present in this repository.
-* The CAMELYON16 XML parser assumes the tumour group is `_2` or a group name
-  containing "tumor"/"tumour"; this must be verified on the first real file.
+* The CAMELYON16 XML parser accepts `PartOfGroup="Tumor"` directly and the
+  numeric convention `_0`/`_1` = tumour, `_2` = cut-out/non-tumour. This was
+  verified on four official XML files (`tumor_001`, `tumor_002`, `tumor_111`,
+  `test_001`). Exclude/Normal groups are ignored.
 * Derived artefacts (tiles, heatmaps, metrics) may still reveal slide content;
   treat them as sensitive if the source slides are sensitive.
