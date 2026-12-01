@@ -215,6 +215,9 @@ def config_snapshot() -> dict[str, Any]:
         "tile_size_px": cfg.tiling.tile_size_px,
         "tissue_threshold": cfg.tiling.tissue_threshold,
         "tissue": config_service.describe_tissue(cfg.tissue),
+        "channel": cfg.tissue.channel,
+        "threshold_mode": cfg.tissue.threshold_mode,
+        "morph_kernel": cfg.tissue.morph_kernel,
         "stain": stain_method(),
         "max_tiles": max_tiles(),
     }

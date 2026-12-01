@@ -61,3 +61,6 @@ download*.log
 *.egg-info/
 
 
+
+# --- App runtime logs ---
+streamlit*.log

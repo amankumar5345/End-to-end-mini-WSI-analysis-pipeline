@@ -166,10 +166,10 @@ with st.container(border=True):
         help="Only changes the binary map and tile counts; inference is not re-run.",
     )
     use_stain = c3.toggle(
-        f"Stain normalization ({state.stain_method()})",
+        "Stain normalization",
         value=state.stain_method().lower() not in {"none", "off", ""},
         key="pred.use_stain",
-        help="Runs the same model on normalized tiles; useful for comparing cached runs.",
+        help=f"Runs the same model on tiles normalized with {state.stain_method()}.",
         disabled=state.stain_method().lower() in {"none", "off", ""} or job_active,
     )
     stain_method = state.stain_method() if use_stain else "none"

@@ -327,13 +327,6 @@ def _render_pipeline() -> None:
             progress.empty()
             st.error(f"Pipeline failed: {exc}", icon=":material/error:")
 
-    bundle = state.get_bundle()
-    if bundle is not None and bundle.slide.signature == handle.signature:
-        qc_df = qc_service.reapply(bundle.qc_raw, state.get_thresholds())
-        _render_summary(bundle, qc_df)
-    else:
-        st.caption("Run the pipeline to populate the summary. Stages are cached by slide + config.")
-
 
 def render_home() -> None:
     state.init_state()
@@ -406,6 +399,16 @@ def render_home() -> None:
         if int(cap) != state.max_tiles():
             state.set_max_tiles(int(cap))
             st.caption("Tile cap updated. Re-run the pipeline to apply it.")
+
+    current = state.get_slide()
+    bundle = state.get_bundle()
+    if current is not None and bundle is not None and bundle.slide.signature == current.signature:
+        qc_df = qc_service.reapply(bundle.qc_raw, state.get_thresholds())
+        st.space("medium")
+        layout.section("Run summary", "Measured on this slide with the current settings.")
+        _render_summary(bundle, qc_df)
+    elif current is not None:
+        st.caption("Run the pipeline to populate the summary. Stages are cached by slide + config.")
 
 
 def main() -> None:

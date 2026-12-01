@@ -39,9 +39,12 @@ def metric_cards(items: Iterable[tuple[str, str, str | None]]) -> None:
     items = list(items)
     if not items:
         return
-    columns = st.columns(len(items))
-    for column, (label, value, help_text) in zip(columns, items, strict=True):
-        column.metric(label, value, help=help_text, border=True, height="stretch")
+    # Keep cards wide enough for their labels on narrow desktop/sidebar layouts.
+    for start in range(0, len(items), 3):
+        chunk = items[start : start + 3]
+        columns = st.columns(len(chunk))
+        for column, (label, value, help_text) in zip(columns, chunk, strict=True):
+            column.metric(label, value, help=help_text, border=True, height="stretch")
 
 
 def empty_state(title: str, message: str, *, icon: str = ":material/info:") -> None:
@@ -128,8 +131,10 @@ def render_sidebar() -> None:
         snapshot = state.config_snapshot()
         st.caption(
             f"{snapshot['tile_size_px']} px @ {snapshot['target_mpp']:.2f} µm/px · "
-            f"{snapshot['tissue']} · stain {snapshot['stain']} · cap {snapshot['max_tiles']}"
+            f"cap {snapshot['max_tiles']}"
         )
+        st.caption(f"Tissue {snapshot['channel']} · {snapshot['threshold_mode']}")
+        st.caption(f"Stain {snapshot['stain']}")
 
         st.markdown("**Pipeline status**")
         st.html(status_html(state.pipeline_stages()))
