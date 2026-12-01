@@ -20,7 +20,7 @@ estimated or copied from a paper. "NOT RUN" means exactly that.
 
 ## Test suite
 
-`python -m pytest -q` → **69 passed**. Tests that need a slide skip cleanly if
+`python -m pytest -q` → **95 passed**. Tests that need a slide skip cleanly if
 the data directory is absent (CI downloads only the 1.8 MB small-region slide).
 
 ## Tissue / tiling / QC survey
@@ -153,3 +153,14 @@ and not evidence of generalization.
 * QC hand-label validation (precision/recall/AUC)
 * HistoQC comparison, MIL, U-Net, Grad-CAM, web demo
 * Full 10-slide tissue survey (6 completed; others were partial downloads)
+
+## Interactive Streamlit demo
+
+- Nine pages (`app/Home.py` + eight stage pages) call the real services and ONNX session.
+- `streamlit.testing.v1.AppTest` loads every page with the bundled slide and with no slide;
+  the full suite is **95 passed**.
+- Headless server health check: `GET /_stcore/health` returned **200 / ok**.
+- Missing-model state is exercised by a test (prediction disabled, preprocessing still works).
+- Background inference cancellation is unit-tested with a stub predictor.
+- Docker demo image (`Dockerfile.app`): **NOT RUN** locally; the host Docker service is
+  missing and requires administrator repair. The image is built in the provided CI job.

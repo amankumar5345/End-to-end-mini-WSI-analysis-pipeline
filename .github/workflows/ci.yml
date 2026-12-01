@@ -36,5 +36,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build CPU image
         run: docker build -t wsipipe:cpu .
+      - name: Build demo image
+        run: docker build -f Dockerfile.app -t wsipipe-demo .
       - name: CLI smoke test
         run: docker run --rm wsipipe:cpu --help

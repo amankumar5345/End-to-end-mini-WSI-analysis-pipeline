@@ -1,4 +1,4 @@
-# wsipipe — Mini WSI Analysis Pipeline
+﻿# wsipipe â€” Mini WSI Analysis Pipeline
 
 > **Research prototype. Not a medical device. Not clinically validated.
 > Do not use for diagnosis, treatment decisions, or patient care.**
@@ -39,6 +39,7 @@ artefacts are listed. Things that were not executed are marked **NOT RUN**.
 | ONNX export + PyTorch parity < 1e-4 | Done (1.91e-6) |
 | INT8 static quantization | Done |
 | C++ ONNX Runtime app + Python/C++ parity | Done (4.77e-7 FP32, 4.57e-7 INT8) |
+| Streamlit demo (9 pages, real ONNX, AppTest coverage) | Done; Docker demo image **NOT RUN** locally |
 | FP32 vs INT8 benchmark | Done on synthetic tiles (see caveat) |
 | Docker build/run | **NOT RUN locally** (Docker service missing, needs admin); CI config provided |
 | GitHub Actions | Workflow provided; **not executed here** |
@@ -64,30 +65,30 @@ tissue tiles per slide; QC is calculated on the sampled tiles.
 
 | Slide | Vendor | Dimensions | mpp | Tissue % | Sampled tiles | QC pass | Blur % | Ink % | Fold % | Low contrast % |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| CMU-1-Small-Region | Aperio | 2220×2967 | 0.499 | 36.38 | 33 | 96.97 | 0.00 | 0.00 | 3.03 | 0.00 |
-| CMU-1 | Aperio | 46000×32914 | 0.499 | 18.71 | 300 | 99.33 | 0.00 | 0.00 | 0.67 | 0.00 |
-| CMU-2 | Aperio | 78000×30462 | 0.499 | 25.30 | 300 | 99.67 | 0.33 | 0.00 | 0.00 | 0.00 |
-| CMU-3 | Aperio | 66000×45402 | 0.499 | 12.59 | 300 | 89.00 | 10.67 | 0.00 | 0.33 | 5.33 |
-| JP2K-33003-1 | Aperio | 15374×17497 | 0.250 | 40.15 | 300 | 40.67 | 59.33 | 0.00 | 0.00 | 44.33 |
-| Huron-1-40x | Huron | 12040×21006 | 0.200 | 93.25 | 300 | 96.00 | 4.00 | 0.00 | 0.00 | 0.00 |
+| CMU-1-Small-Region | Aperio | 2220Ã—2967 | 0.499 | 36.38 | 33 | 96.97 | 0.00 | 0.00 | 3.03 | 0.00 |
+| CMU-1 | Aperio | 46000Ã—32914 | 0.499 | 18.71 | 300 | 99.33 | 0.00 | 0.00 | 0.67 | 0.00 |
+| CMU-2 | Aperio | 78000Ã—30462 | 0.499 | 25.30 | 300 | 99.67 | 0.33 | 0.00 | 0.00 | 0.00 |
+| CMU-3 | Aperio | 66000Ã—45402 | 0.499 | 12.59 | 300 | 89.00 | 10.67 | 0.00 | 0.33 | 5.33 |
+| JP2K-33003-1 | Aperio | 15374Ã—17497 | 0.250 | 40.15 | 300 | 40.67 | 59.33 | 0.00 | 0.00 | 44.33 |
+| Huron-1-40x | Huron | 12040Ã—21006 | 0.200 | 93.25 | 300 | 96.00 | 4.00 | 0.00 | 0.00 | 0.00 |
 
 Figure: `outputs/survey/tissue_masks_montage.png`. Per-slide QC JSON and
 heatmaps are under `outputs/survey/<slide>/`.
 
 The JP2K slide is visibly faint/desaturated (original tissue mean LAB a = 4.11
-vs 18–32 on the others) and fails the current focus/contrast thresholds. This
-is a real threshold-transfer failure, not hidden — see Limitations.
+vs 18â€“32 on the others) and fails the current focus/contrast thresholds. This
+is a real threshold-transfer failure, not hidden â€” see Limitations.
 
 ### 2.3 Focus metrics vs synthetic blur
 
-25 real tissue tiles from 5 slides; Gaussian blur σ = 0, 0.5, 1, 1.5, 2, 3, 4,
+25 real tissue tiles from 5 slides; Gaussian blur Ïƒ = 0, 0.5, 1, 1.5, 2, 3, 4,
 6, 8 px. Only the blur is synthetic.
 
-| Metric | Mean Spearman vs σ | Tiles |
+| Metric | Mean Spearman vs Ïƒ | Tiles |
 |---|---:|---:|
-| Variance of Laplacian | −0.9826 | 24 |
-| Tenengrad | −0.9965 | 24 |
-| FFT high-frequency ratio | −0.9979 | 24 |
+| Variance of Laplacian | âˆ’0.9826 | 24 |
+| Tenengrad | âˆ’0.9965 | 24 |
+| FFT high-frequency ratio | âˆ’0.9979 | 24 |
 
 One tile was excluded from each correlation because its metric became constant
 (zero) under heavy blur. Figure: `outputs/figures/qc_blur_curves.png`;
@@ -109,7 +110,7 @@ Reinhard collapses cross-slide mean colour variance as expected. Macenko
 reduces the b-axis variance but not the a-axis; the downstream AUC effect
 across centres is **NOT RUN** (requires labelled data from another centre).
 
-### 2.5 Patch classifier — SYNTHETIC smoke test only
+### 2.5 Patch classifier â€” SYNTHETIC smoke test only
 
 The only training run performed uses 360 **synthetic texture tiles** from 12
 synthetic slide ids (`scripts/make_synthetic_dataset.py`), split by slide:
@@ -158,12 +159,28 @@ trivial; treat the latency columns as the meaningful result.
 
 * Python vs C++ FP32 max abs diff: **4.77e-07**
 * Python vs C++ INT8 max abs diff: **4.57e-07**
-* INT8 speed-up: 1.18× (Python), 1.29× (C++) in this single-threaded loop.
+* INT8 speed-up: 1.18Ã— (Python), 1.29Ã— (C++) in this single-threaded loop.
 
 Raw: `outputs/edge/edge_benchmark.json`, `.md`, `cpp_parity.json`.
 
 ---
 
+
+## Interactive demo (Streamlit)
+
+A multi-page demo lives in `app/` and calls the same `wsipipe` modules and real
+ONNX session. Run it with:
+
+```bash
+pip install -r requirements-demo.txt
+streamlit run app/Home.py        # or: make app
+```
+
+Tests: `make test-app` (AppTest page coverage + service tests). Deployment,
+Docker and hosting instructions are in `README_demo.md`. The bundled checkpoint
+is synthetic-trained; the UI states this on every prediction view. Docker build
+for the demo is **NOT RUN** locally because the Docker Desktop service is
+missing and requires administrator repair.
 ## 3. Install
 
 ### Linux (recommended)
@@ -210,7 +227,7 @@ portable GNU make placed in `tools/` (gitignored).
 Random seeds are fixed (`seed: 42`) in configs; CLI runs call `set_seed`.
 
 ```bash
-# 1. tests (69 passed locally)
+# 1. tests (95 passed locally)
 pytest -q
 
 # 2. mask -> tiles -> QC on one slide
@@ -255,7 +272,7 @@ python scripts/compare_edge_parity.py --dir outputs/edge
 ### Full-slide inference
 
 `--max-tiles 0` in `configs/default.yaml` disables the cap. On CPU this is slow
-for a 46k×33k slide (~23k tiles; measured 4–9 tiles/s including I/O), so the
+for a 46kÃ—33k slide (~23k tiles; measured 4â€“9 tiles/s including I/O), so the
 demo caps at 200 sampled tiles. A GPU or tile cache is recommended.
 
 ---
@@ -276,7 +293,7 @@ downloaded.
 
 1. **CAMELYON16 training data (biggest gap).**
    Register and accept the terms at <https://camelyon16.grand-challenge.org/Data/>.
-   Download a balanced subset of 30–60 slides (each 1–2 GB; this exceeds the
+   Download a balanced subset of 30â€“60 slides (each 1â€“2 GB; this exceeds the
    2 GB guard rail and was not downloaded). Unpack as
    `training/{tumour,normal,annotations}/`, then run:
 
@@ -299,7 +316,7 @@ downloaded.
      --index-url https://download.pytorch.org/whl/cu124
    ```
 
-   Use batch 16–32 at 224 px or train on Colab/Kaggle. No GPU run exists in this
+   Use batch 16â€“32 at 224 px or train on Colab/Kaggle. No GPU run exists in this
    repository.
 
 3. **Docker.** `Dockerfile` and CI are provided, but the local Docker Desktop
@@ -323,7 +340,7 @@ downloaded.
    synthetic XML only.
 
 6. **Optional items**: attention MIL, U-Net nuclei segmentation, Grad-CAM,
-   Streamlit demo, HistoQC comparison — all **NOT RUN**.
+   Streamlit demo, HistoQC comparison â€” all **NOT RUN**.
 
 ---
 
@@ -332,20 +349,20 @@ downloaded.
 * The only trained checkpoint is a **synthetic smoke model**; the demo heatmaps
   have no clinical meaning. Real metrics await CAMELYON16.
 * QC thresholds are heuristics calibrated on these sample slides and transfer
-  poorly across scanners/magnifications: JP2K-33003-1 (40×, faint) has a 40.7%
-  pass rate, while the other Aperio slides are 89–99.7%. QC accuracy against
+  poorly across scanners/magnifications: JP2K-33003-1 (40Ã—, faint) has a 40.7%
+  pass rate, while the other Aperio slides are 89â€“99.7%. QC accuracy against
   hand labels is unmeasured.
 * Ink/fold detectors are simple HSV heuristics, not validated; ink false
   positives on purple nuclei were reduced but not eliminated.
 * Macenko is fitted per tile with a fixed reference; it can fail on tiles with
   little stain, and stain-specific AUC gains are unmeasured.
-* Tiles are labelled tumour only when ≥50% of the tile is inside a tumour
+* Tiles are labelled tumour only when â‰¥50% of the tile is inside a tumour
   polygon; ambiguous tiles are dropped. This is a coarse label definition.
 * Heatmaps are at 256 px tile resolution; there is no sub-tile localization.
 * Bootstrap CIs for the real model do not exist. The smoke-run CI is degenerate
   because the synthetic test split has two slides.
 * CPU-only measurements; absolute latency depends heavily on hardware and
-  thread count. INT8 gave only 1.18–1.29× speed-up for this small ResNet18.
+  thread count. INT8 gave only 1.18â€“1.29Ã— speed-up for this small ResNet18.
 * 6 sample slides were surveyed, not the guide's target of 10, because several
   downloads from the public mirror repeatedly stalled/truncated.
 * No truly tissue-free slide was available in the sample set; blank-slide
@@ -372,7 +389,7 @@ src/wsipipe/
   cli.py            mask | tiles | qc | run | stain-compare
 cpp/                CMake + ONNX Runtime + OpenCV app
 scripts/            downloads, figures, export, quantization, benchmarks
-tests/              69 tests, including the slide-leakage assertion
+tests/              95 tests, including the slide-leakage assertion
 docs/               decisions, results, failure analysis, model card
 ```
 
@@ -390,3 +407,4 @@ decisions, or any patient-facing application.
 ## 10. License
 
 MIT. Sample slides retain their original licenses from the OpenSlide project.
+

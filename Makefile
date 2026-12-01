@@ -9,10 +9,10 @@ CONFIG ?= configs/default.yaml
 OUT ?= outputs/demo
 WEIGHTS ?= weights/smoke/best.pt
 
-.PHONY: help setup test lint format run train smoke-train tiles qc stain figures export benchmark docker-build docker-run clean reproduce
+.PHONY: help setup test lint format run train smoke-train tiles qc stain figures export benchmark app test-app docker-build docker-run clean reproduce
 
 help:
-	@echo "Targets: setup test lint format run train smoke-train tiles qc stain figures export benchmark docker-build docker-run clean"
+	@echo "Targets: setup test lint format run train smoke-train tiles qc stain figures export benchmark app test-app docker-build docker-run clean"
 
 setup:
 	$(PYTHON) -m pip install --upgrade pip
@@ -24,12 +24,12 @@ test:
 	$(PYTHON) -m pytest
 
 lint:
-	$(PYTHON) -m ruff check src tests scripts
-	$(PYTHON) -m black --check src tests scripts
+	$(PYTHON) -m ruff check app src tests scripts
+	$(PYTHON) -m black --check app src tests scripts
 
 format:
-	$(PYTHON) -m ruff check --fix src tests scripts
-	$(PYTHON) -m black src tests scripts
+	$(PYTHON) -m ruff check --fix app src tests scripts
+	$(PYTHON) -m black app src tests scripts
 
 run:
 	$(PYTHON) -m wsipipe run --slide $(SLIDE) --config $(CONFIG) --out $(OUT)
@@ -48,6 +48,12 @@ qc:
 
 stain:
 	$(PYTHON) -m wsipipe stain-compare --slides data/raw/openslide-sample --out $(OUT)/stain --config $(CONFIG)
+
+app:
+	$(PYTHON) -m streamlit run app/Home.py
+
+test-app:
+	$(PYTHON) -m pytest tests/test_app.py tests/test_app_services.py -q
 
 figures:
 	$(PYTHON) scripts/make_figures.py --config $(CONFIG)
@@ -69,3 +75,5 @@ reproduce: test lint figures
 
 clean:
 	$(PYTHON) -c "import shutil,glob; [shutil.rmtree(p, ignore_errors=True) for p in ['.pytest_cache','.ruff_cache','htmlcov']]; [shutil.rmtree(p, ignore_errors=True) for p in glob.glob('src/*.egg-info')]"
+
+

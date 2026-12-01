@@ -144,3 +144,29 @@ INT8 uses ONNX Runtime static QDQ quantization, per-channel, QUInt8 activations
 and QInt8 weights, calibrated on 300 tiles from the synthetic training
 distribution. This is appropriate for the smoke model; for a real model the
 calibration set must come from real tissue, and accuracy must be re-measured.
+D17. Streamlit app: modern navigation with the requested page files
+
+- The requested `app/pages/1_...` layout is preserved, but navigation is declared
+  explicitly with `st.navigation`/`st.Page` in `app/Home.py` instead of relying on
+  legacy `pages/` auto-discovery. This is the pattern documented by the installed
+  Streamlit 1.67 and still gives the requested file names and shared sidebar.
+- Streamlit 1.67 deprecates `use_container_width`; images and charts use
+  `width="stretch"` as required by the installed version. This is a deliberate
+  deviation from the task wording, not an omission.
+- The demo requirements deliberately exclude torch. ONNX Runtime is the only
+  inference backend. The app's preprocessing mirrors the verified Phase 8
+  contract (RGB, INTER_AREA, mean/std, CHW); C++/Python parity is ~5e-7.
+- `weights/model_fp32.onnx` and `model_int8.onnx` are copies of the real files
+  under `weights/edge/`, with their real sidecar metadata. They are gitignored;
+  README_demo.md documents hosting/mounting.
+- `results/` is a read-only snapshot of real artefacts. Benchmarks renders only
+  those files; no number is computed in the UI.
+- The bundled sample slide is 1.8 MB of public OpenSlide test data, below the
+  50 MB budget, and is committed with its source noted in
+  `app/sample_data/README.md`.
+- Inference runs in a background thread with a cancel event checked between
+  16-tile batches, so the Cancel button remains responsive. The worker never
+  calls Streamlit APIs; a polling fragment renders progress.
+- The only checkpoint is synthetic-trained. Home, Prediction and Benchmarks
+  display explicit synthetic-provenance warnings. Real CAMELYON16 metrics remain
+  NOT RUN.

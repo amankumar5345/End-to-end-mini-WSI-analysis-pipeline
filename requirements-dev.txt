@@ -1,7 +1,9 @@
 # Development / tooling dependencies. Install on top of requirements.txt.
 -r requirements.txt
+-r requirements-demo.txt
 pytest==9.0.2
 ruff==0.17.6
 black==26.10.1
 pre-commit==4.7.0
 cmake==4.5.1
+

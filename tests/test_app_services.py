@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import cv2
 import numpy as np
 import pandas as pd
 import pytest
 from app.services import (
     inference_service,
+    jobs,
     pipeline_service,
     qc_service,
     slides,
@@ -151,3 +154,86 @@ def test_real_onnx_inference_returns_probability():
     prob = predictor.predict_batch([image])[0]
     assert 0.0 <= float(prob) <= 1.0
     assert spec.provenance == "synthetic_smoke"
+
+
+class _StubPredictor:
+    def predict_batch(self, images):
+        return np.full(len(images), 0.25, dtype=np.float32)
+
+
+def test_background_inference_job_completes(synthetic_image):
+    handle = slides.handle_from_path(synthetic_image)
+    tiles = pd.DataFrame(
+        [
+            {
+                "tile_id": "t0",
+                "slide_id": "s",
+                "x": 0,
+                "y": 0,
+                "level": 0,
+                "size": 64,
+            }
+        ]
+    )
+    job = jobs.InferenceJob(
+        handle=handle,
+        tiles=tiles,
+        predictor=_StubPredictor(),
+        normalizer=None,
+        model_key="fp32",
+        stain_method="none",
+        threshold=0.5,
+        total=1,
+    )
+    jobs.start_job(job)
+    assert job.thread is not None
+    job.thread.join(timeout=20)
+    assert job.finished
+    assert job.error is None
+    result = job.result()
+    assert result.tiles_scored == 1
+    assert result.frame.iloc[0]["prob"] == pytest.approx(0.25)
+
+
+def test_background_inference_job_cancels(synthetic_image):
+    handle = slides.handle_from_path(synthetic_image)
+    tiles = pd.DataFrame(
+        [
+            {
+                "tile_id": "t0",
+                "slide_id": "s",
+                "x": 0,
+                "y": 0,
+                "level": 0,
+                "size": 64,
+            }
+        ]
+    )
+    job = jobs.InferenceJob(
+        handle=handle,
+        tiles=tiles,
+        predictor=_StubPredictor(),
+        normalizer=None,
+        model_key="fp32",
+        stain_method="none",
+        threshold=0.5,
+        total=1,
+    )
+    job.request_cancel()
+    jobs.start_job(job)
+    assert job.thread is not None
+    job.thread.join(timeout=20)
+    assert job.finished
+    assert job.cancelled
+    assert job.done == 0
+
+
+def test_upload_validation_and_cleanup(synthetic_image, tmp_path):
+    with pytest.raises(ValueError):
+        slides.save_uploaded_file(b"not an image", "bad.exe", tmp_path)
+    data = synthetic_image.read_bytes()
+    handle = slides.save_uploaded_file(data, "tile.png", tmp_path)
+    assert handle.kind == "image"
+    assert Path(handle.path).exists()
+    slides.cleanup_uploaded(handle)
+    assert not Path(handle.path).exists()
