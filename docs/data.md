@@ -25,19 +25,25 @@ provided. They are excluded from git (`data/`).
 
 ## CAMELYON16 (NOT downloaded)
 
-Source: <https://camelyon16.grand-challenge.org/Data/>
+Sources:
 
-* Requires registration and acceptance of the data-use agreement.
-* ~400 slides, 1–2 GB each; a balanced 30–60 slide subset is recommended.
+* Official challenge page: <https://camelyon16.grand-challenge.org/Data/>
+* Public CC0 AWS mirror used by the notebook:
+  <https://camelyon-dataset.s3.amazonaws.com/CAMELYON16/>
+
+* ~400 slides, 1–3 GB each; a balanced 10–12 slide subset is ~8–10 GB.
 * Tumour annotations are ASAP XML polygons; normal slides have no XML.
-* **Not downloaded here** because of the access agreement and the >2 GB size.
-* Expected layout after manual download:
+* **Not downloaded here** because of the >2 GB guard rail. The selected path is
+  `notebooks/camelyon16_training.ipynb` on Kaggle/Colab.
+* The resumable downloader is `scripts/download_camelyon_subset.py`; it lists
+  the selection first and refuses >2 GB unless `--yes` is passed.
+* Expected layout after download:
 
 ```
 data/raw/camelyon16/training/
-  tumour/        tumor_001.tif ...
-  normal/        normal_001.tif ...
-  annotations/   tumor_001.xml ...
+  tumor/         tumor_091.tif ...   (or tumour/)
+  normal/        normal_108.tif ...
+  annotations/   tumor_091.xml ...
 ```
 
 Do not commit slides, annotations, or derived tiles. `data/` is gitignored.

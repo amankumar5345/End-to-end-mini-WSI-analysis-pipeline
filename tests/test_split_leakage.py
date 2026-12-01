@@ -103,6 +103,26 @@ def test_attach_split_rejects_unassigned_slides():
         attach_split(manifest, splits)
 
 
+def test_split_uses_true_slide_label_when_present():
+    manifest = pd.DataFrame(
+        [
+            {"slide_id": "a", "label": 0, "slide_label": 1},
+            {"slide_id": "a", "label": 0, "slide_label": 1},
+            {"slide_id": "b", "label": 0, "slide_label": 0},
+            {"slide_id": "b", "label": 0, "slide_label": 0},
+        ]
+    )
+    splits = split_slides(manifest, seed=0)
+    by_slide = splits.set_index("slide_id")["slide_label"].to_dict()
+    assert by_slide == {"a": 1, "b": 0}
+    assert splits["slide_id"].is_unique
+
+
+def test_split_requires_labels():
+    with pytest.raises(ValueError):
+        split_slides(pd.DataFrame({"slide_id": ["a"]}))
+
+
 def test_write_split_files_roundtrip(tmp_path):
     manifest = synthetic_manifest(n_slides=20)
     splits = split_slides(manifest, seed=42)

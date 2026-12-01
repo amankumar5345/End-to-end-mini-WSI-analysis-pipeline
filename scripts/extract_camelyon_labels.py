@@ -51,6 +51,8 @@ def main() -> int:
     ap.add_argument("--config", default="configs/default.yaml")
     ap.add_argument("--max-tiles-per-slide", type=int, default=0)
     ap.add_argument("--tumour-threshold", type=float, default=0.5)
+    ap.add_argument("--val-fraction", type=float, default=0.15)
+    ap.add_argument("--test-fraction", type=float, default=0.15)
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
 
@@ -109,6 +111,7 @@ def main() -> int:
         if labelled.empty:
             print(f"skip {slide_id}: no unambiguous tiles")
             continue
+        labelled["slide_label"] = int(is_tumor)
         labelled.to_parquet(out / "tiles" / f"{slide_id}.parquet", index=False)
         manifests.append(labelled)
         slide_rows.append(
@@ -123,7 +126,12 @@ def main() -> int:
     manifest.to_parquet(out / "manifest.parquet", index=False)
     pd.DataFrame(slide_rows).to_csv(out / "slides.csv", index=False)
 
-    splits = split_slides(manifest, seed=args.seed)
+    splits = split_slides(
+        manifest,
+        val_fraction=args.val_fraction,
+        test_fraction=args.test_fraction,
+        seed=args.seed,
+    )
     write_split_files(splits, manifest, out)
     summary = split_summary(splits)
     print(summary.to_string(index=False))

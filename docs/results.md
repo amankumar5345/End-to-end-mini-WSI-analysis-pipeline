@@ -20,7 +20,7 @@ estimated or copied from a paper. "NOT RUN" means exactly that.
 
 ## Test suite
 
-`python -m pytest -q` → **95 passed**. Tests that need a slide skip cleanly if
+`python -m pytest -q` → **103 passed**. Tests that need a slide skip cleanly if
 the data directory is absent (CI downloads only the 1.8 MB small-region slide).
 
 ## Tissue / tiling / QC survey
@@ -158,9 +158,21 @@ and not evidence of generalization.
 
 - Nine pages (`app/Home.py` + eight stage pages) call the real services and ONNX session.
 - `streamlit.testing.v1.AppTest` loads every page with the bundled slide and with no slide;
-  the full suite is **95 passed**.
+  the full suite is **103 passed**.
 - Headless server health check: `GET /_stcore/health` returned **200 / ok**.
 - Missing-model state is exercised by a test (prediction disabled, preprocessing still works).
 - Background inference cancellation is unit-tested with a stub predictor.
 - Docker demo image (`Dockerfile.app`): **NOT RUN** locally; the host Docker service is
   missing and requires administrator repair. The image is built in the provided CI job.
+
+## Real CAMELYON16 notebook (Kaggle/Colab)
+
+- `scripts/download_camelyon_subset.py` lists/selects a balanced subset from the
+  public CC0 AWS mirror and refuses >2 GB without `--yes`.
+- Verified with `--list`: 12 smallest exhaustive slides (6 normal + 6 tumour)
+  total **9.96 GB**; the 6 selected tumour XMLs parsed 1–54 polygons each.
+- `notebooks/camelyon16_training.ipynb` downloads, verifies, extracts, trains,
+  evaluates tile+slide metrics and exports ONNX. **NOT RUN here**; user chose
+  the notebook-only path.
+- `scripts/evaluate_slide_level.py` aggregates per-tile predictions by slide and
+  bootstraps over slides.

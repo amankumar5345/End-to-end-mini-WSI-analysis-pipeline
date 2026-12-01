@@ -180,7 +180,9 @@ def class_balance(manifest: pd.DataFrame, splits: pd.DataFrame | None = None) ->
     """Tile- and slide-level class balance, optionally per split."""
     df = manifest.copy()
     if splits is not None:
-        df = df.merge(splits, on="slide_id", how="left", validate="many_to_one")
+        df = df.merge(
+            splits[["slide_id", "split"]], on="slide_id", how="left", validate="many_to_one"
+        )
         if df["split"].isna().any():
             raise ValueError("some tiles belong to slides missing from the split file")
         groups = df.groupby(["split", "label"]).size()

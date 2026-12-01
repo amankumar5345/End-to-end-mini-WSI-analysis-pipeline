@@ -227,7 +227,7 @@ portable GNU make placed in `tools/` (gitignored).
 Random seeds are fixed (`seed: 42`) in configs; CLI runs call `set_seed`.
 
 ```bash
-# 1. tests (95 passed locally)
+# 1. tests (103 passed locally)
 pytest -q
 
 # 2. mask -> tiles -> QC on one slide
@@ -292,21 +292,36 @@ downloaded.
 ## 6. What is NOT RUN / human actions required
 
 1. **CAMELYON16 training data (biggest gap).**
-   Register and accept the terms at <https://camelyon16.grand-challenge.org/Data/>.
-   Download a balanced subset of 30â€“60 slides (each 1â€“2 GB; this exceeds the
-   2 GB guard rail and was not downloaded). Unpack as
-   `training/{tumour,normal,annotations}/`, then run:
+   The official challenge page asks for registration, but the dataset is also
+   available under CC0 from the public AWS Open Data bucket
+   (<https://camelyon-dataset.s3.amazonaws.com/CAMELYON16/>). A balanced
+   10-12 slide subset is ~8-10 GB, so it was still **not downloaded** here
+   under the >2 GB guard rail.
+
+   The selected path is **Kaggle/Colab only**:
+   `notebooks/camelyon16_training.ipynb` downloads 12 slides (~10 GB), verifies
+   slides and XML, extracts labels, trains, evaluates and exports ONNX.
+   `scripts/download_camelyon_subset.py` is the resumable AWS downloader; it
+   prints the selection and refuses >2 GB unless `--yes` is passed.
+   `scripts/evaluate_slide_level.py` reports slide-level mean/max metrics and
+   slide-bootstrap intervals.
+
+   Manual path once the files exist:
 
    ```bash
    python scripts/extract_camelyon_labels.py \
-     --training-dir /path/to/camelyon16/training \
-     --out data/processed/camelyon16 --max-tiles-per-slide 2000
+     --training-dir data/raw/camelyon16/training \
+     --out data/processed/camelyon16 --max-tiles-per-slide 800 \
+     --val-fraction 0.2 --test-fraction 0.3
    python -m wsipipe.train --config configs/train_camelyon.yaml
+   python scripts/evaluate_slide_level.py \
+     --predictions weights/camelyon16/test_predictions.csv \
+     --splits data/processed/camelyon16/splits.csv \
+     --out weights/camelyon16/slide_metrics.json
    ```
 
-   The slide-level split and leakage assertions run inside the extraction
-   script. `notebooks/camelyon16_training.ipynb` is a ready-to-run Kaggle/Colab
-   path; it was **not executed** here.
+   The split and leakage assertions run inside extraction. The notebook was
+   **not executed** here; no real CAMELYON16 metrics exist yet.
 
 2. **CUDA PyTorch (optional, for real training).** The GPU is a 4 GB GTX 1650.
    Install a matching CUDA wheel, e.g.:
@@ -390,7 +405,7 @@ src/wsipipe/
   cli.py            mask | tiles | qc | run | stain-compare
 cpp/                CMake + ONNX Runtime + OpenCV app
 scripts/            downloads, figures, export, quantization, benchmarks
-tests/              95 tests, including the slide-leakage assertion
+tests/              103 tests, including the slide-leakage assertion
 docs/               decisions, results, failure analysis, model card
 ```
 

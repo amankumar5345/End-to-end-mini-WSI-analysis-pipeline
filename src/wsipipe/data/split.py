@@ -11,15 +11,21 @@ import pandas as pd
 def slide_labels(manifest: pd.DataFrame) -> pd.DataFrame:
     """Collapse a tile manifest to one row per slide.
 
-    A slide is positive if any of its tiles is labelled tumour. This is the
-    only label definition used for splitting, because splitting must happen at
-    slide granularity.
+    If the manifest carries a true ``slide_label`` (from the tumour/normal
+    directory), that is used; otherwise a slide is positive if any tile is
+    labelled tumour. Splitting must always happen at slide granularity.
     """
-    required = {"slide_id", "label"}
+    required = {"slide_id"}
     if not required.issubset(manifest.columns):
         raise ValueError(f"manifest needs columns {required}")
-    grouped = manifest.groupby("slide_id", as_index=False)["label"].max()
-    return grouped.rename(columns={"label": "slide_label"})
+    if "slide_label" in manifest.columns:
+        grouped = manifest.groupby("slide_id", as_index=False)["slide_label"].max()
+    elif "label" in manifest.columns:
+        grouped = manifest.groupby("slide_id", as_index=False)["label"].max()
+        grouped = grouped.rename(columns={"label": "slide_label"})
+    else:
+        raise ValueError("manifest needs a slide_label or label column")
+    return grouped
 
 
 def split_slides(

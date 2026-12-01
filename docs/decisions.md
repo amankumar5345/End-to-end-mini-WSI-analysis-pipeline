@@ -77,13 +77,16 @@ checkpointing and evaluation code run; they are never presented as model
 performance. The provided `notebooks/camelyon16_training.ipynb` is the
 ready-to-run path for real data.
 
-## D8. CAMELYON16 is not downloaded
+## D8. CAMELYON16 is not downloaded; Kaggle/Colab notebook is the path
 
-CAMELYON16 requires a registration/data-use agreement and its slides are
-1–2 GB each; a balanced 30–60 slide subset exceeds the 2 GB download guard rail
-in the task. Human action is required (see README). The XML annotation parser,
-tile-labelling logic, slide-level splitter and leakage tests are implemented
-and unit-tested on synthetic CAMELYON-style annotations.
+CAMELYON16 is also available under CC0 from the public AWS Open Data mirror
+(`camelyon-dataset.s3.amazonaws.com/CAMELYON16/`), without a Kaggle token. A
+balanced 10-12 slide subset is ~8-10 GB, still above the 2 GB download guard
+rail, so it was **not downloaded** here. The user selected the notebook-only
+path: `notebooks/camelyon16_training.ipynb` downloads a subset, verifies real
+XML, extracts labels, trains and evaluates. `scripts/download_camelyon_subset.py`
+prints the selection and requires `--yes` before exceeding 2 GB. The parser was
+verified against four official XML files (see failure analysis #13).
 
 ## D9. Tiling coordinates
 
