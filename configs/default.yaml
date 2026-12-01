@@ -24,12 +24,12 @@ qc:
   enabled: true
   max_tiles: 1500
   thresholds:
-    lap_var_min: 40.0
-    tenengrad_min: 30.0
-    fft_hf_ratio_min: 0.0025
-    gray_std_min: 12.0
-    max_ink_fraction: 0.02
-    max_fold_fraction: 0.03
+    lap_var_min: 100.0
+    tenengrad_min: 100.0
+    fft_hf_ratio_min: 0.005
+    gray_std_min: 10.0
+    max_ink_fraction: 0.05
+    max_fold_fraction: 0.30
     min_tissue_fraction: 0.5
 
 stain:

@@ -59,14 +59,15 @@ class TilingConfig:
 
 @dataclasses.dataclass
 class QCThresholds:
-    # Defaults follow common HistoQC-style practice; calibrated on the sample
-    # slides in scripts/make_figures.py (see docs/results.md).
-    lap_var_min: float = 40.0
-    tenengrad_min: float = 30.0
-    fft_hf_ratio_min: float = 0.0025
-    gray_std_min: float = 12.0
-    max_ink_fraction: float = 0.02
-    max_fold_fraction: float = 0.03
+    # Operating point chosen from the 5th/95th percentile of metrics on the
+    # seven OpenSlide sample slides (see docs/results.md). These are heuristics
+    # and were NOT validated against hand labels.
+    lap_var_min: float = 100.0
+    tenengrad_min: float = 100.0
+    fft_hf_ratio_min: float = 0.005
+    gray_std_min: float = 10.0
+    max_ink_fraction: float = 0.05
+    max_fold_fraction: float = 0.30
     min_tissue_fraction: float = 0.5
 
 

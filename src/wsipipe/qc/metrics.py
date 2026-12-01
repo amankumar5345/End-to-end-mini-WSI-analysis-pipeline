@@ -67,7 +67,7 @@ def fft_high_frequency_ratio(rgb: np.ndarray, cutoff: float = 0.15) -> float:
 def ink_fraction(rgb: np.ndarray) -> float:
     hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
     h, s, v = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
-    blue = (h >= 90) & (h <= 130) & (s >= 70) & (v >= 30)
+    blue = (h >= 90) & (h <= 125) & (s >= 120) & (v >= 20)
     green = (h >= 35) & (h <= 85) & (s >= 70) & (v >= 30)
     black = (v < 60) & (s < 80)
     return float((blue | green | black).mean())
