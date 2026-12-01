@@ -1,0 +1,58 @@
+seed: 42
+
+io:
+  target_mpp: 0.5
+  thumbnail_max_px: 2048
+  mask_max_px: 1024
+  mask_target_downsample: 32.0
+
+tissue:
+  sat_min: 8
+  otsu_scale: 1.0
+  morph_kernel: 7
+  fill_holes: true
+  min_object_px: 200
+  min_tissue_fraction: 0.005
+
+tiling:
+  tile_size_px: 256
+  tissue_threshold: 0.5
+  max_tiles: 1500
+  stride_px: 0
+
+qc:
+  enabled: true
+  max_tiles: 1500
+  thresholds:
+    lap_var_min: 40.0
+    tenengrad_min: 30.0
+    fft_hf_ratio_min: 0.0025
+    gray_std_min: 12.0
+    max_ink_fraction: 0.02
+    max_fold_fraction: 0.03
+    min_tissue_fraction: 0.5
+
+stain:
+  method: macenko
+  reference: assets/stain_reference.png
+  beta: 0.15
+  alpha: 1.0
+  max_candidates: 100000
+
+model:
+  arch: resnet18
+  num_classes: 2
+  pretrained: false
+  weights: weights/smoke/best.pt
+  input_size: 224
+  batch_size: 32
+  device: auto
+  class_names: [normal, tumour]
+  mean: [0.485, 0.456, 0.406]
+  std: [0.229, 0.224, 0.225]
+
+inference:
+  heatmap_cmap: jet
+  heatmap_alpha: 0.45
+  threshold: 0.5
+  num_workers: 0

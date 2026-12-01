@@ -1,0 +1,41 @@
+"""Reinhard stain normalization (LAB mean/std matching), implemented from scratch."""
+
+from __future__ import annotations
+
+import numpy as np
+from skimage import color
+
+
+def _to_lab(rgb: np.ndarray) -> np.ndarray:
+    return color.rgb2lab(rgb.astype(np.float64) / 255.0)
+
+
+def _from_lab(lab: np.ndarray) -> np.ndarray:
+    rgb = color.lab2rgb(lab)
+    return np.clip(np.rint(rgb * 255.0), 0, 255).astype(np.uint8)
+
+
+class ReinhardNormalizer:
+    """Match the LAB mean and standard deviation of a source to a reference."""
+
+    def __init__(self, reference_rgb: np.ndarray):
+        if reference_rgb.ndim != 3 or reference_rgb.shape[2] != 3:
+            raise ValueError("reference must be HxWx3 RGB")
+        ref = _to_lab(reference_rgb).reshape(-1, 3)
+        self.reference_mean = ref.mean(axis=0)
+        self.reference_std = ref.std(axis=0) + 1e-8
+
+    def transform(self, rgb: np.ndarray) -> np.ndarray:
+        if rgb.ndim != 3 or rgb.shape[2] != 3:
+            raise ValueError("image must be HxWx3 RGB")
+        lab = _to_lab(rgb)
+        flat = lab.reshape(-1, 3)
+        mean = flat.mean(axis=0)
+        std = flat.std(axis=0) + 1e-8
+        normalized = (flat - mean) / std * self.reference_std + self.reference_mean
+        return _from_lab(normalized.reshape(lab.shape))
+
+
+def normalize_reinhard(reference_rgb: np.ndarray, rgb: np.ndarray) -> np.ndarray:
+    """Convenience wrapper; prefer constructing a normalizer once per run."""
+    return ReinhardNormalizer(reference_rgb).transform(rgb)
