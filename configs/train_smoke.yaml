@@ -11,6 +11,8 @@ data:
   class_names: [normal, tumour]
   num_workers: 0
   stain_method: none
+  provenance: synthetic_smoke
+  synthetic: true
 
 model:
   arch: resnet18

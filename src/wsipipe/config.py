@@ -150,6 +150,8 @@ class DataConfig:
     num_workers: int = 0
     stain_method: str = "none"
     stain_reference: str | None = None
+    provenance: str = "unspecified"
+    synthetic: bool = False
 
 
 @dataclasses.dataclass
@@ -164,6 +166,7 @@ class TrainConfig:
     label_smoothing: float = 0.0
     loss: str = "ce"  # ce | focal
     class_weights: list[float] | None = None
+    use_class_weights: bool = True
     focal_gamma: float = 2.0
     early_stopping_patience: int = 5
     grad_clip: float = 0.0
