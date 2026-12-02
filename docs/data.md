@@ -23,20 +23,21 @@ These slides are openly distributed by the OpenSlide project for software
 testing. They are not a clinically representative cohort and no labels are
 provided. They are excluded from git (`data/`).
 
-## CAMELYON16 (NOT downloaded)
+## CAMELYON16 (12-slide subset downloaded)
 
 Sources:
 
 * Official challenge page: <https://camelyon16.grand-challenge.org/Data/>
-* Public CC0 AWS mirror used by the notebook:
+* Public CC0 AWS mirror used by the downloader:
   <https://camelyon-dataset.s3.amazonaws.com/CAMELYON16/>
 
-* ~400 slides, 1–3 GB each; a balanced 10–12 slide subset is ~8–10 GB.
-* Tumour annotations are ASAP XML polygons; normal slides have no XML.
-* **Not downloaded here** because of the >2 GB guard rail. The selected path is
-  `notebooks/camelyon16_training.ipynb` on Kaggle/Colab.
+* ~400 slides, 1–3 GB each. A balanced 12-slide subset (9.96 GB) was downloaded
+  locally for the real training run; it is not committed (`data/` is gitignored).
+* The full 399-slide archive was **not** downloaded.
 * The resumable downloader is `scripts/download_camelyon_subset.py`; it lists
   the selection first and refuses >2 GB unless `--yes` is passed.
+* Training/evaluation used 8,309 tiles and a content-stratified slide-level split
+  (6 train / 2 val / 4 test).
 * Expected layout after download:
 
 ```

@@ -1,0 +1,6 @@
+# Optional CUDA training environment (GTX 1650 / CUDA 12.4 wheels).
+# Install after requirements-dev.txt; this replaces the CPU torch pins for
+# local training. The app and C++ path still use ONNX Runtime, not torch.
+--extra-index-url https://download.pytorch.org/whl/cu124
+torch==2.6.0+cu124
+torchvision==0.21.0+cu124

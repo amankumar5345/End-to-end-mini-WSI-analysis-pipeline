@@ -5,8 +5,9 @@ calls the package modules and the exported ONNX session directly; there are no
 mock predictions.
 
 > **Research prototype. Not a medical device. Not clinically validated.**
-> The only bundled checkpoint is a **synthetic smoke model** — prediction views
-> demonstrate plumbing, not tumour detection.
+> The demo now uses a **real 12-slide CAMELYON16 checkpoint**; it is a small
+> research model, not a clinical tool. The synthetic smoke checkpoint remains
+> only as a code-path test.
 
 ## What you can do
 
@@ -53,8 +54,9 @@ python scripts/quantize_onnx.py --onnx weights/model_fp32.onnx \
   --out weights/model_int8.onnx --limit 300
 ```
 
-> The bundled smoke checkpoint is synthetic-trained. Replace it with a real
-> CAMELYON16 checkpoint before treating any prediction as meaningful.
+> The demo checkpoint was trained on 12 CAMELYON16 slides (4 held-out slides).
+> Its metrics are real but do not generalise to the full dataset or to clinical
+> practice.
 
 ## Tests
 
@@ -145,8 +147,8 @@ shows a clear missing-model state on inference pages.
 
 ## What is disabled / not run
 
-* Real CAMELYON16 model metrics: no dataset, so the Benchmarks tab shows
-  NOT RUN with the exact commands.
+* Full CAMELYON16 399-slide training: not run. A real 12-slide subset is
+  trained and the Benchmarks page shows its metrics.
 * Grad-CAM: not implemented; the Tile inspector explicitly hides it rather than
   faking an explanation.
 * Docker execution in this checkout: not run (missing Docker service).

@@ -24,6 +24,8 @@ CPP_PARITY = RESULTS / "cpp_parity.json"
 ONNX_PARITY = RESULTS / "onnx_parity.json"
 QC_BLUR = RESULTS / "qc_blur_summary.json"
 SURVEY = RESULTS / "survey_summary.csv"
+CAMELYON_METRICS = RESULTS / "camelyon16_metrics.json"
+CAMELYON_SLIDE_METRICS = RESULTS / "camelyon16_slide_metrics.json"
 README = RESULTS / "README.md"
 
 
@@ -70,6 +72,14 @@ def edge_benchmark() -> dict[str, Any] | None:
     return read_json(EDGE_BENCHMARK)
 
 
+def camelyon_metrics() -> dict[str, Any] | None:
+    return read_json(CAMELYON_METRICS)
+
+
+def camelyon_slide_metrics() -> dict[str, Any] | None:
+    return read_json(CAMELYON_SLIDE_METRICS)
+
+
 def cpp_parity() -> dict[str, Any] | None:
     return read_json(CPP_PARITY)
 
@@ -102,4 +112,14 @@ def available_files() -> list[tuple[str, Path, bool]]:
         ("ONNX parity", ONNX_PARITY, ONNX_PARITY.exists()),
         ("QC blur summary", QC_BLUR, QC_BLUR.exists()),
         ("Slide survey", SURVEY, SURVEY.exists()),
+        (
+            "Real CAMELYON16 metrics",
+            RESULTS / "camelyon16_metrics.json",
+            (RESULTS / "camelyon16_metrics.json").exists(),
+        ),
+        (
+            "Real CAMELYON16 slide metrics",
+            RESULTS / "camelyon16_slide_metrics.json",
+            (RESULTS / "camelyon16_slide_metrics.json").exists(),
+        ),
     ]

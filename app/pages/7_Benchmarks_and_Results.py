@@ -333,8 +333,8 @@ with tabs[3]:
     if camelyon is None:
         _not_run(
             "Real CAMELYON16 model",
-            "No real CAMELYON16 metrics file exists. The dataset requires registration and a "
-            ">2 GB download, and real GPU training was not run in this environment.",
+            "No real CAMELYON16 metrics file is present in results/. The local 12-slide run "
+            "writes results/camelyon16_metrics.json; restore it or re-run the training notebook.",
         )
         st.code(
             "python scripts/extract_camelyon_labels.py "
@@ -376,3 +376,83 @@ with tabs[3]:
             theme="streamlit",
             alt="Confusion matrix on real CAMELYON16 test slides",
         )
+        slide_metrics = results_service.read_json(
+            results_service.RESULTS / "camelyon16_slide_metrics.json"
+        )
+        if slide_metrics:
+            st.markdown("**Slide-level aggregation (mean of tile probabilities)**")
+            block = slide_metrics.get("mean_score", {})
+            layout.metric_cards(
+                [
+                    ("Slide AUC", f"{block.get('auc', float('nan')):.4f}", "Mean tile score"),
+                    ("Slide F1", f"{block.get('f1', float('nan')):.4f}", "Mean tile score"),
+                    (
+                        "Slide recall",
+                        f"{block.get('recall', float('nan')):.4f}",
+                        "Mean tile score",
+                    ),
+                    (
+                        "Slide count",
+                        str(slide_metrics.get("slides", "?")),
+                        "Held-out slides",
+                    ),
+                ]
+            )
+            boot = slide_metrics.get("bootstrap_mean_score", {})
+            if boot:
+                st.dataframe(
+                    [
+                        {
+                            "Metric": key,
+                            "Point": round(float(value.get("point", float("nan"))), 4),
+                            "CI low": round(float(value.get("ci_low", float("nan"))), 4),
+                            "CI high": round(float(value.get("ci_high", float("nan"))), 4),
+                        }
+                        for key, value in boot.items()
+                        if isinstance(value, dict)
+                    ],
+                    hide_index=True,
+                    width="stretch",
+                )
+            st.caption(
+                "Slide-level intervals resample held-out slides. A small test set gives wide "
+                "intervals; do not over-interpret them."
+            )
+        history_path = results_service.RESULTS / "camelyon16_history.csv"
+        roc_path = results_service.RESULTS / "camelyon16_roc.csv"
+        if history_path.exists():
+            history = pd.read_csv(history_path)
+            fig = visuals.multi_line(
+                history,
+                x="epoch",
+                y_columns={"train_loss": "train loss", "val_loss": "validation loss"},
+                title="CAMELYON16 training loss",
+                xlabel="Epoch",
+                ylabel="Cross-entropy loss",
+            )
+            st.plotly_chart(
+                fig, width="stretch", theme="streamlit", alt="Real CAMELYON16 training loss"
+            )
+            auc_fig = visuals.line(
+                history,
+                x="epoch",
+                y="val_auc",
+                title="CAMELYON16 validation AUC",
+                xlabel="Epoch",
+                ylabel="AUC",
+            )
+            auc_fig.update_yaxes(range=[0, 1.02])
+            st.plotly_chart(
+                auc_fig,
+                width="stretch",
+                theme="streamlit",
+                alt="Real CAMELYON16 validation AUC",
+            )
+        if roc_path.exists():
+            roc = pd.read_csv(roc_path)
+            st.plotly_chart(
+                visuals.roc_curve(roc, auc=test.get("auc")),
+                width="stretch",
+                theme="streamlit",
+                alt="Real CAMELYON16 held-out ROC",
+            )

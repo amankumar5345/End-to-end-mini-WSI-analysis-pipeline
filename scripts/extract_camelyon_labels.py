@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from wsipipe.config import Config
@@ -44,6 +45,32 @@ def _find_slides(directory: Path) -> list[Path]:
     )
 
 
+def cap_labelled_tiles(labelled: pd.DataFrame, max_tiles: int, seed: int = 42) -> pd.DataFrame:
+    """Cap a labelled slide while keeping both classes represented.
+
+    Randomly capping all tissue tiles can miss a small metastasis. For tumour
+    slides, take up to half the cap from tumour tiles and the rest from normal
+    tiles, then fill any remainder. Deterministic for a given seed.
+    """
+    if max_tiles <= 0 or len(labelled) <= max_tiles:
+        return labelled.reset_index(drop=True)
+    rng = np.random.default_rng(seed)
+    selected: list[int] = []
+    if {0, 1}.issubset(set(labelled["label"].astype(int))):
+        by_label = {
+            int(label): group.index.to_numpy() for label, group in labelled.groupby("label")
+        }
+        n_tumour = min(len(by_label[1]), max_tiles // 2)
+        n_normal = min(len(by_label[0]), max_tiles - n_tumour)
+        selected.extend(rng.choice(by_label[1], size=n_tumour, replace=False).tolist())
+        selected.extend(rng.choice(by_label[0], size=n_normal, replace=False).tolist())
+    if len(selected) < max_tiles:
+        remaining = np.setdiff1d(labelled.index.to_numpy(), np.asarray(selected))
+        extra = min(max_tiles - len(selected), len(remaining))
+        selected.extend(rng.choice(remaining, size=extra, replace=False).tolist())
+    return labelled.loc[sorted(set(selected))].reset_index(drop=True)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--training-dir", required=True)
@@ -51,6 +78,8 @@ def main() -> int:
     ap.add_argument("--config", default="configs/default.yaml")
     ap.add_argument("--max-tiles-per-slide", type=int, default=0)
     ap.add_argument("--tumour-threshold", type=float, default=0.5)
+    ap.add_argument("--min-tissue-fraction", type=float, default=None)
+    ap.add_argument("--min-object-px", type=int, default=None)
     ap.add_argument("--val-fraction", type=float, default=0.15)
     ap.add_argument("--test-fraction", type=float, default=0.15)
     ap.add_argument("--seed", type=int, default=42)
@@ -69,7 +98,13 @@ def main() -> int:
         raise SystemExit(f"no slides found under {training}")
 
     cfg = Config.load(args.config)
-    cfg.tiling.max_tiles = args.max_tiles_per_slide
+    # Build all tissue tiles first so class-balanced capping can keep small
+    # metastases; reading pixels still happens lazily later.
+    cfg.tiling.max_tiles = 0
+    if args.min_tissue_fraction is not None:
+        cfg.tissue.min_tissue_fraction = args.min_tissue_fraction
+    if args.min_object_px is not None:
+        cfg.tissue.min_object_px = args.min_object_px
     set_seed(args.seed)
 
     out = Path(args.out)
@@ -111,13 +146,17 @@ def main() -> int:
         if labelled.empty:
             print(f"skip {slide_id}: no unambiguous tiles")
             continue
+        labelled = cap_labelled_tiles(labelled, args.max_tiles_per_slide, args.seed)
         labelled["slide_label"] = int(is_tumor)
         labelled.to_parquet(out / "tiles" / f"{slide_id}.parquet", index=False)
         manifests.append(labelled)
         slide_rows.append(
             {"slide_id": slide_id, "path": str(slide_path.resolve()), "is_tumour_slide": is_tumor}
         )
-        print(f"{slide_id}: {len(labelled)} tiles, tumour fraction {labelled['label'].mean():.3f}")
+        print(
+            f"{slide_id}: {len(labelled)} tiles, tumour {int(labelled['label'].sum())} "
+            f"({labelled['label'].mean():.3f})"
+        )
 
     if not manifests:
         raise SystemExit("no labelled tiles were produced")

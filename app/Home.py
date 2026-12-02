@@ -382,7 +382,8 @@ def render_home() -> None:
             )
             st.markdown(
                 "**Honest results.** Benchmarks are read from `results/`; absent files "
-                "show NOT RUN. The bundled checkpoint is synthetic-trained."
+                "show NOT RUN. The demo uses the real 12-slide CAMELYON16 checkpoint; "
+                "the synthetic smoke run is kept separately for code-path tests."
             )
         layout.section("Demo limits")
         st.caption(

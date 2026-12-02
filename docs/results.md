@@ -9,8 +9,8 @@ estimated or copied from a paper. "NOT RUN" means exactly that.
 |---|---|
 | OS | Windows 11 Home (10.0.26300) |
 | Python | 3.11.4 |
-| PyTorch | 2.12.1+cpu |
-| GPU | NVIDIA GTX 1650, 4 GB (CUDA 12.5 driver); **no CUDA PyTorch** |
+| PyTorch | 2.6.0+cu124 for training; ONNX Runtime for inference |
+| GPU | NVIDIA GTX 1650, 4 GB, driver 555.97; CUDA training used |
 | Free disk at start | 73.7 GB |
 | OpenSlide | 4.0.1 (`openslide-bin==4.0.1.2`, Windows) |
 | C++ toolchain | WSL2 Ubuntu 26.04, GCC 15.2.0, CMake 4.2.3 |
@@ -20,7 +20,7 @@ estimated or copied from a paper. "NOT RUN" means exactly that.
 
 ## Test suite
 
-`python -m pytest -q` → **103 passed**. Tests that need a slide skip cleanly if
+`python -m pytest -q` → **105 passed**. Tests that need a slide skip cleanly if
 the data directory is absent (CI downloads only the 1.8 MB small-region slide).
 
 ## Tissue / tiling / QC survey
@@ -85,7 +85,7 @@ possible (no labelled second centre): **NOT RUN**.
 
 ## Patch classifier
 
-### Synthetic smoke run (the only training run)
+### Synthetic smoke run (code-path test)
 
 ```bash
 python scripts/make_synthetic_dataset.py
@@ -99,40 +99,57 @@ python -m wsipipe.train --config configs/train_smoke.yaml
 | Model | ResNet18, ImageNet pretrained |
 | Epochs | 2 (CPU, ~24 s/epoch) |
 | Test AUC / F1 / precision / recall | 1.000 / 1.000 / 1.000 / 1.000 |
-| Confusion (tn/fp/fn/tp) | 30 / 0 / 0 / 30 |
 | Bootstrap AUC (2 test slides) | 1.000 [1.000, 1.000] |
-| Bootstrap F1 (2 test slides) | 1.000 [0.000, 1.000] |
 
-**Not a model result.** The synthetic classes are trivially separable and the
-bootstrap has only two slides. See the contact sheet in
-`data/processed/synthetic_smoke/contact_sheet.png`.
+**Not a model result.** The synthetic classes are trivially separable. The
+synthetic checkpoint is kept only as a code-path test.
 
-### Real CAMELYON16 training
+### Real CAMELYON16 training (12-slide local subset)
 
-**NOT RUN.** Dataset access and >2 GB download require the human steps in the
-README. The Kaggle/Colab notebook is ready but was not executed.
+Downloaded 12 slides (9.96 GB) from the public CC0 AWS mirror: 6 normal and 6
+tumour. Trained on 8,309 tiles (6 train / 2 val / 4 test slides) with a GTX
+1650, CUDA PyTorch 2.6.0+cu124, batch 32, AMP and class-weighted CE.
 
-## End-to-end inference
+| Item | Value |
+|---|---|
+| Best epoch | 4 (early stopped at 8 of 15) |
+| Held-out tile AUC | 0.8781 |
+| Held-out tile F1 | 0.5575 |
+| Precision / recall | 0.4524 / 0.7261 |
+| Accuracy | 0.9275 |
+| Confusion (tn/fp/fn/tp) | 2203 / 138 / 43 / 114 |
+| Tile bootstrap AUC (by slide) | 0.8781 [0.8700, 0.9916] |
+| Slide AUC (mean prob) | 0.7500 on 4 held-out slides |
+| Slide AUC (max prob) | 1.0000, F1 0.80 on 4 held-out slides |
+
+The split was content-stratified so training had 541 tumour tiles instead of
+143; it is not the official CAMELYON16 split. Four held-out slides yield coarse
+intervals. Artefacts: `weights/camelyon16/`, `results/camelyon16_metrics.json`,
+`results/camelyon16_slide_metrics.json`.
+
+## End-to-end inference (real model)
 
 | Slide | Tiles | QC pass | Scored | Mean P(tumour) | Wall time | Throughput |
 |---|---:|---:|---:|---:|---:|---:|
-| CMU-1-Small-Region (all tissue tiles) | 33 | 32 | 32 | 0.8613 | 7.21 s | 4.44 tiles/s |
-| CMU-1 (200 random tissue tiles) | 200 | 198 | 198 | 0.8860 | 21.84 s | 9.07 tiles/s |
+| CMU-1-Small-Region | 33 | 32 | 32 | 0.4054 | 7.50 s | 4.27 tiles/s |
+| CMU-1 (200 sampled tissue tiles) | 200 | 198 | 198 | 0.6671 | 15.45 s | 12.82 tiles/s |
 
-Checkpoint: synthetic smoke model. `metrics.json` includes
-`"synthetic_trained": true` and a warning; the heatmaps have no clinical
-meaning.
+Checkpoint: `weights/camelyon16/best.pt`, ONNX provenance `camelyon16`. These
+are real model outputs on a different-domain sample slide, not clinical
+predictions.
 
 ## ONNX / INT8 / C++
 
-* Export: `scripts/export_onnx.py` → PyTorch vs ONNX max abs diff **1.91e-06**
-  over 5 inputs.
-* Quantization: QDQ, per-channel, QUInt8 activations / QInt8 weights,
-  300 calibration tiles from the synthetic training distribution.
-* C++ FP32 vs Python FP32 max abs diff **4.77e-07** (32 balanced tiles).
-* C++ INT8 vs Python INT8 max abs diff **4.57e-07**.
+* Export of the real checkpoint: PyTorch vs ONNX max abs diff **8.34e-07** over
+  5 inputs.
+* Quantization: QDQ, per-channel, QUInt8 activations / QInt8 weights, 300
+  calibration tiles from the real test slide `tumor_075`.
+* C++ FP32 vs Python FP32 max abs diff **4.77e-07** (32 synthetic parity tiles).
+* C++ INT8 vs Python INT8 max abs diff **4.57e-07** (synthetic parity tiles).
 
-Latency (single-stream, CPU, 4 threads for C++):
+Latency benchmark below is still the earlier **synthetic** model benchmark; the
+real model's app description says "latency not measured" rather than borrowing
+it. The real end-to-end throughput is in the table above.
 
 | Runtime | Build | mean ms | p95 ms | tiles/s |
 |---|---|---:|---:|---:|
@@ -141,24 +158,21 @@ Latency (single-stream, CPU, 4 threads for C++):
 | C++ ORT | FP32 | 17.01 | 20.92 | 58.8 |
 | C++ ORT | INT8 | 13.14 | 16.72 | 76.1 |
 
-Accuracy is 1.0 on the synthetic test tiles for both builds; this is expected
-and not evidence of generalization.
-
 ## Commands that were not run
 
 * `docker build -t wsipipe:cpu .`
 * `docker run ... wsipipe:cpu ...`
 * GitHub Actions workflow
-* `python -m wsipipe.train --config configs/train_camelyon.yaml`
+* Full CAMELYON16 399-slide training / official test-set evaluation
 * QC hand-label validation (precision/recall/AUC)
-* HistoQC comparison, MIL, U-Net, Grad-CAM, web demo
+* HistoQC comparison, MIL, U-Net, Grad-CAM
 * Full 10-slide tissue survey (6 completed; others were partial downloads)
 
 ## Interactive Streamlit demo
 
 - Nine pages (`app/Home.py` + eight stage pages) call the real services and ONNX session.
 - `streamlit.testing.v1.AppTest` loads every page with the bundled slide and with no slide;
-  the full suite is **103 passed**.
+  the full suite is **105 passed**.
 - Headless server health check: `GET /_stcore/health` returned **200 / ok**.
 - Missing-model state is exercised by a test (prediction disabled, preprocessing still works).
 - Background inference cancellation is unit-tested with a stub predictor.
@@ -172,7 +186,7 @@ and not evidence of generalization.
 - Verified with `--list`: 12 smallest exhaustive slides (6 normal + 6 tumour)
   total **9.96 GB**; the 6 selected tumour XMLs parsed 1–54 polygons each.
 - `notebooks/camelyon16_training.ipynb` downloads, verifies, extracts, trains,
-  evaluates tile+slide metrics and exports ONNX. **NOT RUN here**; user chose
-  the notebook-only path.
+  evaluates tile+slide metrics and exports ONNX. The same job was executed
+  locally; the notebook remains the Colab/Kaggle path and was not itself run.
 - `scripts/evaluate_slide_level.py` aggregates per-tile predictions by slide and
   bootstraps over slides.

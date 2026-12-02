@@ -30,8 +30,8 @@ def disclaimer() -> None:
     with st.container(key="disclaimer"):
         st.markdown(
             f"**Research prototype.** {DISCLAIMER} "
-            "The bundled checkpoint is a synthetic smoke model; prediction views "
-            "demonstrate plumbing, not clinical performance."
+            "The demo checkpoint was trained on 12 CAMELYON16 slides; it is a "
+            "research model, not a clinical model."
         )
 
 
@@ -149,7 +149,7 @@ def render_sidebar() -> None:
             st.rerun()
 
         st.caption(
-            "CPU-only · ONNX Runtime CPUExecutionProvider · research prototype, "
+            "CPU-only inference · ONNX Runtime CPUExecutionProvider · research prototype, "
             "not for clinical use."
         )
 

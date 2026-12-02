@@ -153,7 +153,7 @@ def test_real_onnx_inference_returns_probability():
     image = pink_tissue(224)
     prob = predictor.predict_batch([image])[0]
     assert 0.0 <= float(prob) <= 1.0
-    assert spec.provenance == "synthetic_smoke"
+    assert spec.provenance in {"synthetic_smoke", "camelyon16"}
 
 
 class _StubPredictor:

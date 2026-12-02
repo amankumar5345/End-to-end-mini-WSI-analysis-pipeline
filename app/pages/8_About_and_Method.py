@@ -67,8 +67,8 @@ with tabs[0]:
         (
             "6 · Patch classifier",
             "ResNet18 with an ImageNet backbone and a two-class head, exported to ONNX. Inference "
-            "runs on QC-passed tiles with ONNX Runtime CPUExecutionProvider. The bundled checkpoint "
-            "is trained on synthetic textures only.",
+            "runs on QC-passed tiles with ONNX Runtime CPUExecutionProvider. The local demo model "
+            "was trained on 12 real CAMELYON16 slides (8,309 tiles, slide-held-out test).",
         ),
         (
             "7 · Heatmap and reporting",
@@ -86,22 +86,22 @@ with tabs[0]:
             st.write(text)
 
 with tabs[1]:
-    st.markdown("**Used in this demo**")
+    st.markdown("**Real training data**")
+    st.write(
+        "The local demo model was trained on 12 real CAMELYON16 slides from the public CC0 AWS "
+        "mirror: 6 normal and 6 tumour, 8,309 extracted tiles, split 6 train / 2 validation / "
+        "4 test slides. The 20 tumour slides with non-exhaustive annotations were excluded."
+    )
+    st.markdown("**Local sample slides**")
     st.write(
         "Six readable public OpenSlide test slides (Aperio CMU-1/2/3, JP2K-33003-1, the "
-        "1.8 MB CMU-1 small region, and a Huron 40× slide). They contain no diagnostic labels "
-        "and are not a clinically representative cohort."
-    )
-    st.markdown("**Not downloaded / not trained on real data**")
-    st.write(
-        "CAMELYON16 requires registration and a >2 GB download. The XML label parser, slide-level "
-        "split and leakage tests are implemented and tested on synthetic XML, but real CAMELYON16 "
-        "training and evaluation are NOT RUN. The Kaggle/Colab notebook is ready."
+        "1.8 MB CMU-1 small region, and a Huron 40× slide) are used for the non-CAMELYON demos. "
+        "They contain no diagnostic labels and are not a clinically representative cohort."
     )
     st.markdown("**Synthetic data**")
     st.write(
-        "The smoke training set contains 360 generated texture tiles from 12 synthetic slide ids. "
-        "It is labelled SYNTHETIC in every metrics/checkpoint artefact and used only to verify code."
+        "The separate smoke run uses 360 generated texture tiles from 12 synthetic slide ids. "
+        "It is labelled SYNTHETIC in every artefact and is never presented as model performance."
     )
     st.markdown("**Bundled sample licence**")
     st.write(
@@ -110,38 +110,47 @@ with tabs[1]:
     )
 
 with tabs[2]:
-    st.markdown("**Bundled checkpoint**")
-    metrics = results_service.training_metrics()
+    st.markdown("**Deployed CAMELYON16 checkpoint**")
+    metrics = results_service.camelyon_metrics()
     rows = [
         {"Field": "Architecture", "Value": "ResNet18, 2-class head"},
         {"Field": "Input", "Value": "224×224 RGB, ImageNet mean/std"},
-        {"Field": "Training data", "Value": "360 synthetic textures / 12 synthetic slides"},
-        {"Field": "Provenance", "Value": "synthetic_smoke"},
+        {"Field": "Training data", "Value": "12 CAMELYON16 slides / 8,309 tiles"},
+        {"Field": "Split", "Value": "6 train / 2 val / 4 test slides"},
+        {"Field": "Provenance", "Value": "camelyon16"},
         {"Field": "Clinical validation", "Value": "None"},
     ]
     if metrics:
         test = metrics.get("test", {})
         rows.extend(
             [
-                {"Field": "Synthetic test AUC", "Value": f"{test.get('auc', float('nan')):.4f}"},
-                {"Field": "Synthetic test F1", "Value": f"{test.get('f1', float('nan')):.4f}"},
+                {"Field": "Test AUC", "Value": f"{test.get('auc', float('nan')):.4f}"},
+                {"Field": "Test F1", "Value": f"{test.get('f1', float('nan')):.4f}"},
+                {
+                    "Field": "Test precision / recall",
+                    "Value": f"{test.get('precision', float('nan')):.4f} / "
+                    f"{test.get('recall', float('nan')):.4f}",
+                },
+                {"Field": "Test slides", "Value": "4 (2 normal / 2 tumour)"},
             ]
         )
     st.dataframe(rows, hide_index=True, width="stretch")
     st.warning(
-        "The checkpoint is a demonstration of the training/export/inference code path. "
-        "It must not be used to infer tumour presence on real tissue.",
+        "This is a 12-slide research model with 4 held-out slides. The confidence intervals are "
+        "wide and the model is not clinically validated.",
         icon=":material/warning:",
     )
-    if (results_service.RESULTS / "synthetic_smoke_metrics.json").exists():
+    if metrics:
         st.caption(
-            "Full model card: docs/model-card.md. Raw metrics: results/synthetic_smoke_metrics.json."
+            "Full model card: docs/model-card.md. Raw metrics: results/camelyon16_metrics.json "
+            "and results/camelyon16_slide_metrics.json."
         )
 
 with tabs[3]:
     st.markdown(
         "Known limitations, recorded from real runs:\n\n"
-        "- The only model is synthetic-trained; predictions on real slides have no clinical meaning.\n"
+        "- The CAMELYON16 model was trained on only 12 slides; its 4-slide held-out test gives "
+        "wide confidence intervals and is not clinical evidence.\n"
         "- QC thresholds transfer poorly across scanners: the faint 40× JP2K sample passes only "
         "40.7% of sampled tiles, versus 89–99.7% on the other Aperio slides.\n"
         "- Ink and fold detectors are simple HSV heuristics and have not been validated against "

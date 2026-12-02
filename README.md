@@ -31,19 +31,19 @@ artefacts are listed. Things that were not executed are marked **NOT RUN**.
 | Coordinate tiling + lazy datasets | Done, tested |
 | QC metrics + synthetic-blur experiment + per-slide reports | Done, tested |
 | Reinhard + Macenko from scratch | Done, tested, 5-slide figure |
-| CAMELYON16 XML labels + slide-level splits | Implemented, unit-tested on synthetic XML |
+| CAMELYON16 XML labels + slide-level splits | Done; verified on real XML and real slides |
 | Slide leakage test | Done (`tests/test_split_leakage.py`) |
-| Training loop (ResNet18, AMP, cosine, TB, early stop) | Done; **synthetic smoke run only** |
-| Real CAMELYON16 training | **NOT RUN** (no dataset access) |
-| End-to-end inference + heatmap + metrics | Done on real sample slides |
-| ONNX export + PyTorch parity < 1e-4 | Done (1.91e-6) |
-| INT8 static quantization | Done |
+| Training loop (ResNet18, AMP, cosine, TB, early stop) | Done; synthetic smoke + real 12-slide run |
+| Real CAMELYON16 training | Done on a 12-slide local subset; full dataset not run |
+| End-to-end inference + heatmap + metrics | Done on real sample slides with the real model |
+| ONNX export + PyTorch parity < 1e-4 | Done (8.34e-7 on the real checkpoint) |
+| INT8 static quantization | Done (real model, real-slide calibration) |
 | C++ ONNX Runtime app + Python/C++ parity | Done (4.77e-7 FP32, 4.57e-7 INT8) |
 | Streamlit demo (9 pages, real ONNX, AppTest coverage) | Done; Docker demo image **NOT RUN** locally |
 | FP32 vs INT8 benchmark | Done on synthetic tiles (see caveat) |
 | Docker build/run | **NOT RUN locally** (Docker service missing, needs admin); CI config provided |
 | GitHub Actions | Workflow provided; **not executed here** |
-| Optional MIL / U-Net / Grad-CAM / web demo | **NOT RUN** |
+| Optional MIL / U-Net / Grad-CAM / HistoQC | **NOT RUN** |
 
 ---
 
@@ -51,9 +51,9 @@ artefacts are listed. Things that were not executed are marked **NOT RUN**.
 
 ### 2.1 Environment
 
-* Windows 11 Home, Python 3.11.4, 73.7 GB free disk.
-* NVIDIA GTX 1650 (4 GB) present, driver CUDA 12.5, but the installed PyTorch is
-  **CPU-only** (`2.12.1+cpu`). All runs below are CPU.
+* Windows 11 Home, Python 3.11.4.
+* NVIDIA GTX 1650 (4 GB), driver 555.97. Training used **CUDA PyTorch
+  2.6.0+cu124** (`requirements-cuda.txt`); the app/ONNX path stays CPU-only.
 * OpenSlide 4.0.1 supplied by `openslide-bin==4.0.1.2` on Windows.
 * C++ app built and run in **WSL2 Ubuntu 26.04** (GCC 15.2, OpenCV 4.10,
   ONNX Runtime 1.23 from Ubuntu). Python used ONNX Runtime 1.31.0.
@@ -110,41 +110,52 @@ Reinhard collapses cross-slide mean colour variance as expected. Macenko
 reduces the b-axis variance but not the a-axis; the downstream AUC effect
 across centres is **NOT RUN** (requires labelled data from another centre).
 
-### 2.5 Patch classifier â€” SYNTHETIC smoke test only
+### 2.5 Patch classifier — real CAMELYON16 12-slide run
 
-The only training run performed uses 360 **synthetic texture tiles** from 12
-synthetic slide ids (`scripts/make_synthetic_dataset.py`), split by slide:
+Local run on an NVIDIA GTX 1650 (4 GB) with CUDA PyTorch 2.6.0+cu124, batch 32,
+AMP, class-weighted CE, AdamW and a cosine schedule. Data: 12 CAMELYON16 slides
+(6 normal / 6 tumour) downloaded from the public CC0 AWS mirror.
 
-* train 240 tiles / 8 slides, val 60 / 2, test 60 / 2
-* ResNet18 (ImageNet pretrained), 2 epochs, batch 16, AdamW, cosine, CPU
-* test AUC 1.000, F1 1.000, precision 1.000, recall 1.000, accuracy 1.000
-  (confusion tn=30, fp=0, fn=0, tp=30)
-* bootstrap over **2** test slides: AUC CI [1.000, 1.000]; F1 CI [0.000, 1.000]
+| Item | Value |
+|---|---|
+| Tiles | 8,309 (6 normal + 6 tumour slides) |
+| Slide split | 6 train / 2 val / 4 test (2 normal + 2 tumour held out) |
+| Tile labels | 541 tumour in train, 180 val, 157 test |
+| Best epoch | 4 (of 15; early stopped at 8) |
+| Held-out tile AUC | **0.8781** |
+| Held-out tile F1 | **0.5575** |
+| Precision / recall | **0.4524 / 0.7261** |
+| Accuracy | 0.9275 |
+| Confusion | tn=2203, fp=138, fn=43, tp=114 |
+| Tile bootstrap AUC (by slide) | 0.8781 [0.8700, 0.9916] |
+| Slide AUC (mean tile probability) | 0.7500 |
+| Slide AUC (max tile probability) | 1.0000 (F1 0.80) |
 
-**These numbers are not a model result.** The synthetic classes are visually
-trivial (see `data/processed/synthetic_smoke/contact_sheet.png`), and a 2-slide
-bootstrap is degenerate. They prove the training/eval/checkpointing code runs.
-Artefacts: `weights/smoke/{best.pt,metrics.json,history.csv,training_curves.png}`.
+The subset is intentionally small and split by slide. It is **not** comparable
+to the full CAMELYON16 benchmark or published results, and the 4-slide
+held-out set gives wide/coarse intervals. Artefacts:
+`weights/camelyon16/`, `results/camelyon16_metrics.json`,
+`results/camelyon16_slide_metrics.json`.
 
-Real CAMELYON16 training and its held-out slide-level metrics: **NOT RUN**.
+A separate **synthetic smoke run** (360 generated tiles, 2 epochs, AUC 1.000)
+still exists at `weights/smoke/` and is labelled `synthetic_smoke`; it is only a
+code-path test and is never used for the demo predictions.
 
-### 2.6 End-to-end inference on real slides
+### 2.6 End-to-end inference on real slides (real model)
 
 | Slide | Tiles | QC passed | Scored | Mean P(tumour) | Time | Throughput |
 |---|---:|---:|---:|---:|---:|---:|
-| CMU-1-Small-Region | 33 | 32 | 32 | 0.8613 | 7.21 s | 4.44 tiles/s |
-| CMU-1 (200-tile sample of ~23k) | 200 | 198 | 198 | 0.8860 | 21.84 s | 9.07 tiles/s |
+| CMU-1-Small-Region | 33 | 32 | 32 | 0.4054 | 7.50 s | 4.27 tiles/s |
+| CMU-1 (200-tile sample) | 200 | 198 | 198 | 0.6671 | 15.45 s | 12.82 tiles/s |
 
-The model is the **synthetic smoke checkpoint**, so the probabilities are
-meaningless for real tissue. Every `metrics.json` carries
-`model.provenance = "synthetic_smoke"` and a warning. The run demonstrates the
-plumbing: mask, QC report, heatmap, probability map, per-tile CSV and metrics.
-
-Artefacts: `outputs/phase7/` (full small-region run) and `outputs/demo_cmu1/`.
+These are outputs of the real CAMELYON16 checkpoint on OpenSlide sample slides
+(different domain), not clinical predictions. Artefacts:
+`outputs/real_demo_small/`, `outputs/real_demo_cmu1/`, `outputs/real_demo/`.
 
 ### 2.7 ONNX and edge benchmark
 
-PyTorch vs ONNX parity on 5 inputs: **max abs diff 1.91e-06** (< 1e-4).
+PyTorch vs ONNX parity on 5 inputs for the real checkpoint: **max abs diff
+8.34e-07** (< 1e-4).
 
 Benchmark on the 60-tile synthetic test split (Python) and a class-balanced
 32-tile parity subset (C++). Accuracy is 1.0 because the synthetic task is
@@ -177,8 +188,8 @@ streamlit run app/Home.py        # or: make app
 ```
 
 Tests: `make test-app` (AppTest page coverage + service tests). Deployment,
-Docker and hosting instructions are in `README_demo.md`. The bundled checkpoint
-is synthetic-trained; the UI states this on every prediction view. Docker build
+Docker and hosting instructions are in `README_demo.md`. The app uses the real 12-slide CAMELYON16 ONNX checkpoint;
+the synthetic smoke model remains only as a code-path test. Docker build
 for the demo is **NOT RUN** locally because the Docker Desktop service is
 missing and requires administrator repair.
 ## 3. Install
@@ -227,7 +238,7 @@ portable GNU make placed in `tools/` (gitignored).
 Random seeds are fixed (`seed: 42`) in configs; CLI runs call `set_seed`.
 
 ```bash
-# 1. tests (103 passed locally)
+# 1. tests (105 passed locally)
 pytest -q
 
 # 2. mask -> tiles -> QC on one slide
@@ -243,18 +254,31 @@ python scripts/qc_blur_experiment.py --out outputs/repro/figures
 python -m wsipipe stain-compare --slides data/raw/openslide-sample \
   --out outputs/repro/stain --config configs/default.yaml --limit 5
 
-# 4. synthetic smoke training (CPU, ~50 s)
+# 4. real CAMELYON16 training (downloads are separate; see section 6)
+python scripts/extract_camelyon_labels.py \
+  --training-dir data/raw/camelyon16/training \
+  --out data/processed/camelyon16 --max-tiles-per-slide 800 \
+  --val-fraction 0.2 --test-fraction 0.3 \
+  --min-tissue-fraction 0.0005 --min-object-px 50
+python -m wsipipe.train --config configs/train_camelyon_local.yaml
+python scripts/evaluate_slide_level.py \
+  --predictions weights/camelyon16/test_predictions.csv \
+  --splits data/processed/camelyon16/splits.csv \
+  --out weights/camelyon16/slide_metrics.json
+
+# 5. synthetic smoke training (CPU, optional code-path test, ~50 s)
 python scripts/make_synthetic_dataset.py
 python -m wsipipe.train --config configs/train_smoke.yaml
 
-# 5. end-to-end inference + heatmap + metrics
+# 6. end-to-end inference + heatmap + metrics
 python -m wsipipe run --slide data/raw/openslide-sample/CMU-1-Small-Region.svs \
   --config configs/default.yaml --out outputs/repro/run
 
-# 6. ONNX export, INT8, benchmark
-python scripts/export_onnx.py --weights weights/smoke/best.pt --out weights/edge/model.onnx
-python scripts/quantize_onnx.py --onnx weights/edge/model.onnx \
-  --out weights/edge/model_int8.onnx --limit 300
+# 7. ONNX export, INT8, benchmark
+python scripts/export_onnx.py --weights weights/camelyon16/best.pt --out weights/model_fp32.onnx
+python scripts/quantize_onnx.py --onnx weights/model_fp32.onnx \
+  --out weights/model_int8.onnx \
+  --slide data/raw/camelyon16/training/tumor/tumor_075.tif --limit 300
 python scripts/benchmark_edge.py --manifest data/processed/synthetic_smoke/tiles_with_split.parquet \
   --split test --out outputs/edge
 ```
@@ -282,57 +306,31 @@ demo caps at 200 sampled tiles. A GPU or tile cache is recommended.
 * **OpenSlide test data** (Aperio CMU-1/2/3, JP2K, Huron), openly redistributable
   test images: <https://openslide.cs.cmu.edu/download/openslide-testdata/>.
   These are **not** clinical datasets.
-* **CAMELYON16**: registration required; not included. See below.
+* **CAMELYON16**: CC0; a balanced 12-slide subset (9.96 GB) was downloaded
+  locally from the public AWS mirror for training. It is **not committed**
+  (`data/` is gitignored). The full 399-slide dataset was not downloaded.
+  See the download/training sections below and `notebooks/camelyon16_training.ipynb`.
 
-Only public sample slides were downloaded (< 2 GB). CAMELYON16 was **not**
-downloaded.
+Public sample slides and the 12-slide CAMELYON16 subset were downloaded; the
+full CAMELYON16 archive was not.
 
 ---
 
 ## 6. What is NOT RUN / human actions required
 
-1. **CAMELYON16 training data (biggest gap).**
-   The official challenge page asks for registration, but the dataset is also
-   available under CC0 from the public AWS Open Data bucket
-   (<https://camelyon-dataset.s3.amazonaws.com/CAMELYON16/>). A balanced
-   10-12 slide subset is ~8-10 GB, so it was still **not downloaded** here
-   under the >2 GB guard rail.
+1. **Full CAMELYON16 dataset (not run).**
+   A balanced 12-slide subset was downloaded locally from the public CC0 AWS
+   bucket and used for the real training/evaluation above. The full 399-slide
+   dataset (~700 GB) was **not** downloaded, and the 12-slide results are not
+   comparable to the official benchmark. The Kaggle/Colab notebook can be
+   re-run on a larger subset; `scripts/download_camelyon_subset.py` is the
+   resumable downloader (it refuses >2 GB without `--yes`).
+   `scripts/evaluate_slide_level.py` reports slide-level metrics and bootstrap CIs.
 
-   The selected path is **Kaggle/Colab only**:
-   `notebooks/camelyon16_training.ipynb` downloads 12 slides (~10 GB), verifies
-   slides and XML, extracts labels, trains, evaluates and exports ONNX.
-   `scripts/download_camelyon_subset.py` is the resumable AWS downloader; it
-   prints the selection and refuses >2 GB unless `--yes` is passed.
-   `scripts/evaluate_slide_level.py` reports slide-level mean/max metrics and
-   slide-bootstrap intervals.
-
-   Manual path once the files exist:
-
-   ```bash
-   python scripts/extract_camelyon_labels.py \
-     --training-dir data/raw/camelyon16/training \
-     --out data/processed/camelyon16 --max-tiles-per-slide 800 \
-     --val-fraction 0.2 --test-fraction 0.3
-   python -m wsipipe.train --config configs/train_camelyon.yaml
-   python scripts/evaluate_slide_level.py \
-     --predictions weights/camelyon16/test_predictions.csv \
-     --splits data/processed/camelyon16/splits.csv \
-     --out weights/camelyon16/slide_metrics.json
-   ```
-
-   The split and leakage assertions run inside extraction. The notebook was
-   **not executed** here; no real CAMELYON16 metrics exist yet.
-
-2. **CUDA PyTorch (optional, for real training).** The GPU is a 4 GB GTX 1650.
-   Install a matching CUDA wheel, e.g.:
-
-   ```bash
-   pip install torch==2.12.1 torchvision==0.27.1 \
-     --index-url https://download.pytorch.org/whl/cu124
-   ```
-
-   Use batch 16â€“32 at 224 px or train on Colab/Kaggle. No GPU run exists in this
-   repository.
+2. **CUDA PyTorch (installed for this run).** The GTX 1650 used
+   `torch==2.6.0+cu124` / `torchvision==0.21.0+cu124` via
+   `requirements-cuda.txt`. The CPU pins in `requirements.txt` remain the
+   default for environments without a compatible GPU.
 
 3. **Docker.** `Dockerfile` and CI are provided, but the local Docker Desktop
    installation has no `com.docker.service` and cannot be started without
@@ -355,15 +353,17 @@ downloaded.
    `tumor_111.xml` and `test_001.xml`: they use `PartOfGroup="Tumor"` directly;
    numeric exports use `_0`/`_1` as tumour and `_2` as cut-out/non-tumour.
 
-6. **Optional items**: attention MIL, U-Net nuclei segmentation, Grad-CAM,
-   Streamlit demo, HistoQC comparison â€” all **NOT RUN**.
+6. **Optional items**: attention MIL, U-Net nuclei segmentation, Grad-CAM and
+   HistoQC comparison — all **NOT RUN**. The Streamlit demo is implemented and
+   tested.
 
 ---
 
 ## 7. Limitations
 
-* The only trained checkpoint is a **synthetic smoke model**; the demo heatmaps
-  have no clinical meaning. Real metrics await CAMELYON16.
+* The demo checkpoint was trained on only 12 CAMELYON16 slides (4 held-out
+  test slides). Its metrics are real but do not generalise to CAMELYON16 or
+  clinical practice.
 * QC thresholds are heuristics calibrated on these sample slides and transfer
   poorly across scanners/magnifications: JP2K-33003-1 (40Ã—, faint) has a 40.7%
   pass rate, while the other Aperio slides are 89â€“99.7%. QC accuracy against
@@ -375,10 +375,12 @@ downloaded.
 * Tiles are labelled tumour only when â‰¥50% of the tile is inside a tumour
   polygon; ambiguous tiles are dropped. This is a coarse label definition.
 * Heatmaps are at 256 px tile resolution; there is no sub-tile localization.
-* Bootstrap CIs for the real model do not exist. The smoke-run CI is degenerate
-  because the synthetic test split has two slides.
-* CPU-only measurements; absolute latency depends heavily on hardware and
-  thread count. INT8 gave only 1.18â€“1.29Ã— speed-up for this small ResNet18.
+* Tile bootstrap CIs exist for the real model, but the slide-level interval is
+  based on 4 held-out slides and is coarse. The synthetic smoke-run CI is
+  degenerate for the same reason.
+* Training used one 4 GB GPU; inference measurements are CPU-only and depend
+  on hardware/thread count. INT8 gave only 1.18–1.29× speed-up for this small
+  ResNet18.
 * 6 sample slides were surveyed, not the guide's target of 10, because several
   downloads from the public mirror repeatedly stalled/truncated.
 * No truly tissue-free slide was available in the sample set; blank-slide
@@ -405,7 +407,7 @@ src/wsipipe/
   cli.py            mask | tiles | qc | run | stain-compare
 cpp/                CMake + ONNX Runtime + OpenCV app
 scripts/            downloads, figures, export, quantization, benchmarks
-tests/              103 tests, including the slide-leakage assertion
+tests/              105 tests, including the slide-leakage assertion
 docs/               decisions, results, failure analysis, model card
 ```
 

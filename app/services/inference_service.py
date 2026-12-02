@@ -142,7 +142,10 @@ def model_specs() -> tuple[list[ModelSpec], list[dict[str, str]]]:
             )
             continue
         block = edge.get(f"python_{key}", {})
-        latency = block.get("latency_ms_mean") if isinstance(block, dict) else None
+        latency = None
+        # Never borrow a latency measured on a different model/provenance.
+        if edge.get("provenance") == meta.get("provenance") and isinstance(block, dict):
+            latency = block.get("latency_ms_mean")
         available.append(
             ModelSpec(
                 key=key,

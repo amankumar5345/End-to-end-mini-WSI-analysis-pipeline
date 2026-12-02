@@ -143,6 +143,12 @@ def _download(url: str, dest: Path, expected: int, *, retries: int = 20) -> None
         return
     for attempt in range(1, retries + 1):
         have = dest.stat().st_size if dest.exists() else 0
+        if have > expected:
+            print(
+                f"  {dest.name}: local file is {human_size(have)}, expected {human_size(expected)}; restarting"
+            )
+            dest.unlink(missing_ok=True)
+            have = 0
         if have == expected:
             return
         headers = {"Range": f"bytes={have}-"} if have else {}

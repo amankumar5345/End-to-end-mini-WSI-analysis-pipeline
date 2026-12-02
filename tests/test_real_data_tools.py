@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 from scripts.download_camelyon_subset import choose_balanced, choose_explicit, human_size
 from scripts.evaluate_slide_level import aggregate_slides, attach_true_labels, slide_metrics
+from scripts.extract_camelyon_labels import cap_labelled_tiles
 
 
 def _catalog() -> dict[str, int]:
@@ -82,3 +83,28 @@ def test_aggregate_and_slide_metrics(tmp_path):
     with_true = attach_true_labels(slides, splits)
     assert with_true["label_source"].iloc[0] == "split file"
     assert with_true["true_slide_label"].tolist() == [0, 1, 0, 1, 0, 1]
+
+
+def test_cap_labelled_tiles_keeps_both_classes():
+    rows = []
+    for index in range(100):
+        rows.append(
+            {
+                "tile_id": f"t{index}",
+                "slide_id": "s",
+                "label": 1 if index < 10 else 0,
+            }
+        )
+    frame = pd.DataFrame(rows)
+    capped = cap_labelled_tiles(frame, 20, seed=1)
+    assert len(capped) == 20
+    assert capped["label"].sum() == 10
+    assert capped["tile_id"].is_unique
+    assert cap_labelled_tiles(frame, 0, seed=1).equals(frame)
+
+
+def test_cap_labelled_tiles_single_class():
+    frame = pd.DataFrame([{"tile_id": f"t{i}", "slide_id": "s", "label": 0} for i in range(50)])
+    capped = cap_labelled_tiles(frame, 10, seed=2)
+    assert len(capped) == 10
+    assert capped["label"].sum() == 0

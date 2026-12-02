@@ -1,0 +1,46 @@
+# LOCAL real-data training on the GTX 1650 (4 GB).
+# Same recipe as configs/train_camelyon.yaml, smaller batch for 4 GB VRAM.
+seed: 42
+
+data:
+  manifest: data/processed/camelyon16/manifest.parquet
+  split: data/processed/camelyon16/splits.csv
+  slide_paths: data/processed/camelyon16/slides.csv
+  num_classes: 2
+  class_names: [normal, tumour]
+  num_workers: 2
+  stain_method: macenko
+  stain_reference: assets/stain_reference.png
+  provenance: camelyon16
+  synthetic: false
+
+model:
+  arch: resnet18
+  num_classes: 2
+  pretrained: true
+  input_size: 224
+  batch_size: 32
+  device: auto
+
+train:
+  epochs: 15
+  batch_size: 32
+  lr: 0.0003
+  weight_decay: 0.01
+  scheduler: cosine
+  amp: true
+  loss: ce
+  use_class_weights: true
+  early_stopping_patience: 4
+  seed: 42
+  output_dir: weights/camelyon16
+  tensorboard: true
+  limit_train_batches: 0
+  limit_val_batches: 0
+
+eval:
+  bootstrap_n: 1000
+  bootstrap_seed: 42
+  confusion_threshold: 0.5
+
+device: auto

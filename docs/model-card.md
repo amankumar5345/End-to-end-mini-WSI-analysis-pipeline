@@ -1,5 +1,33 @@
 # Model card
 
+## Model B — CAMELYON16 12-slide checkpoint (`weights/camelyon16/best.pt`)
+
+**Status: real research model on a small local subset. Not clinically validated.**
+
+| Field | Value |
+|---|---|
+| Architecture | ResNet18, ImageNet-pretrained backbone, 2-class head |
+| Input | 224×224 RGB, ImageNet mean/std |
+| Training data | 12 CAMELYON16 slides (6 normal / 6 tumour), 8,309 extracted tiles; public CC0 AWS mirror |
+| Preprocessing | Macenko stain normalization to `assets/stain_reference.png`, HSV/HED augmentation |
+| Tile labels | ≥50% tumour coverage in annotated tiles; normal = zero overlap; ambiguous dropped |
+| Split | **By slide**: 6 train / 2 val / 4 test (2 normal + 2 tumour held out) |
+| Training | ResNet18, batch 32, AdamW lr 3e-4, cosine, class-weighted CE, AMP, CUDA, max 15 epochs, early stopped at 8 (best epoch 4) |
+| Held-out tile metrics | AUC **0.8781**, F1 **0.5575**, precision **0.4524**, recall **0.7261**, accuracy **0.9275** |
+| Tile confusion | tn=2203, fp=138, fn=43, tp=114 (2,498 tiles) |
+| Tile bootstrap (slides) | AUC 0.8781 [0.8700, 0.9916]; F1 0.5575 [0.0000, 0.7320] |
+| Slide metrics | mean-probability AUC 0.7500; max-probability AUC 1.0000 (F1 0.80) on 4 held-out slides |
+| Intended use | Demonstrate a real end-to-end WSI training/evaluation path |
+| Out-of-scope use | Diagnosis, triage, prognosis, clinical research claims |
+| Known limitations | Only 12 slides; 4 held-out slides; 878 tumour tiles total; wide intervals; one scanner/magnification family; no calibration study |
+| Provenance field | `camelyon16` |
+| Artefacts | `weights/camelyon16/`, `results/camelyon16_metrics.json`, `results/camelyon16_slide_metrics.json`, `results/camelyon16_training_curves.png` |
+
+The 12-slide subset was content-stratified so the training split contained 541
+tumour tiles (a purely random split produced only 143). This is a designed
+small-subset split, not the official CAMELYON16 split. It must not be compared
+to published CAMELYON16 numbers.
+
 ## Model A — synthetic smoke-test checkpoint (`weights/smoke/best.pt`)
 
 **Status: demonstration only. Not a histopathology model.**
@@ -16,25 +44,9 @@
 | Test slides | 2 synthetic slides |
 | Intended use | Verify that the training, evaluation, checkpointing, ONNX export, inference and heatmap code paths run end to end |
 | Out-of-scope use | Any real tissue, diagnosis, triage, prognosis, research claims |
-| Known bias | Synthetic classes differ trivially in nuclei density and colour; the model has almost certainly learned colour/texture shortcuts |
+| Known bias | Synthetic classes differ trivially in nuclei density and colour |
 | Provenance field | `synthetic_smoke` in the checkpoint and every `metrics.json` |
 | Clinical validation | None |
-
-## Model B — CAMELYON16 model
-
-**NOT TRAINED.** No dataset access in this environment. The intended recipe is
-`configs/train_camelyon.yaml` + `notebooks/camelyon16_training.ipynb`; it should
-be trained and reported as a separate model card once the data are available.
-
-Required reporting for that future model:
-
-* balanced 30–60 slide subset, slide-level split, seed 42;
-* best checkpoint chosen on validation AUC only;
-* test AUC/F1/precision/recall/confusion with bootstrap CIs over slides;
-* stain-normalization ablation (none / Reinhard / Macenko);
-* scanner and magnification breakdown;
-* calibration (reliability curve) before any threshold is used;
-* explicit statement that tile-level predictions are not slide diagnoses.
 
 ## Ethical / clinical notes
 
@@ -42,5 +54,5 @@ Required reporting for that future model:
   metadata; the pipeline does not anonymise slides.
 * The heatmap is not an explanation of a clinical decision; it is a tile-level
   probability raster.
-* No regulatory clearance, no prospective validation, no clinical utility
-  study. Do not deploy.
+* The 12-slide model is not a validated diagnostic model. No regulatory
+  clearance, no prospective validation, no clinical utility study. Do not deploy.

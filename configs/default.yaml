@@ -43,7 +43,7 @@ model:
   arch: resnet18
   num_classes: 2
   pretrained: false
-  weights: weights/smoke/best.pt
+  weights: weights/camelyon16/best.pt
   input_size: 224
   batch_size: 32
   device: auto
