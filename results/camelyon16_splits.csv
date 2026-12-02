@@ -1,0 +1,13 @@
+slide_id,split,slide_label
+normal_004,train,0
+normal_019,train,0
+normal_141,train,0
+tumor_082,train,1
+tumor_084,train,1
+tumor_107,train,1
+normal_150,val,0
+tumor_091,val,1
+normal_108,test,0
+normal_042,test,0
+tumor_075,test,1
+tumor_081,test,1

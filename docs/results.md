@@ -123,9 +123,10 @@ tumour. Trained on 8,309 tiles (6 train / 2 val / 4 test slides) with a GTX
 | Slide AUC (max prob) | 1.0000, F1 0.80 on 4 held-out slides |
 
 The split was content-stratified so training had 541 tumour tiles instead of
-143; it is not the official CAMELYON16 split. Four held-out slides yield coarse
-intervals. Artefacts: `weights/camelyon16/`, `results/camelyon16_metrics.json`,
-`results/camelyon16_slide_metrics.json`.
+143; the exact split is saved as `results/camelyon16_splits.csv` and can be
+re-applied with `--split-file`. It is not the official CAMELYON16 split. Four
+held-out slides yield coarse intervals. Artefacts: `weights/camelyon16/`,
+`results/camelyon16_metrics.json`, `results/camelyon16_slide_metrics.json`.
 
 ## End-to-end inference (real model)
 

@@ -259,7 +259,8 @@ python scripts/extract_camelyon_labels.py \
   --training-dir data/raw/camelyon16/training \
   --out data/processed/camelyon16 --max-tiles-per-slide 800 \
   --val-fraction 0.2 --test-fraction 0.3 \
-  --min-tissue-fraction 0.0005 --min-object-px 50
+  --min-tissue-fraction 0.0005 --min-object-px 50 \
+  --split-file results/camelyon16_splits.csv
 python -m wsipipe.train --config configs/train_camelyon_local.yaml
 python scripts/evaluate_slide_level.py \
   --predictions weights/camelyon16/test_predictions.csv \

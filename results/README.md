@@ -20,6 +20,7 @@ invents numbers.
 | `camelyon16_history.csv` | `weights/camelyon16/history.csv` | same run, training history |
 | `camelyon16_roc.csv` | `weights/camelyon16/test_roc.csv` | same run, held-out tile ROC |
 | `camelyon16_training_curves.png` | `weights/camelyon16/training_curves.png` | same run |
+| `camelyon16_splits.csv` | `data/processed/camelyon16/splits.csv` | exact content-stratified slide split used for the run |
 
 The CAMELYON16 files come from a **12-slide subset** (6 normal / 6 tumour,
 4 held-out slides), not the full 399-slide challenge. Do not compare them to

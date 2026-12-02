@@ -28,7 +28,12 @@ import pandas as pd
 
 from wsipipe.config import Config
 from wsipipe.data.labels import class_balance, label_tiles, parse_camelyon_xml
-from wsipipe.data.split import split_slides, split_summary, write_split_files
+from wsipipe.data.split import (
+    assert_no_slide_overlap,
+    split_slides,
+    split_summary,
+    write_split_files,
+)
 from wsipipe.io.reader import SlideReader
 from wsipipe.pipeline import prepare_tissue
 from wsipipe.tiling.tiler import build_tiles
@@ -82,6 +87,11 @@ def main() -> int:
     ap.add_argument("--min-object-px", type=int, default=None)
     ap.add_argument("--val-fraction", type=float, default=0.15)
     ap.add_argument("--test-fraction", type=float, default=0.15)
+    ap.add_argument(
+        "--split-file",
+        default=None,
+        help="optional saved slide_id,slide_label,split CSV for exact reproduction",
+    )
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
 
@@ -165,12 +175,23 @@ def main() -> int:
     manifest.to_parquet(out / "manifest.parquet", index=False)
     pd.DataFrame(slide_rows).to_csv(out / "slides.csv", index=False)
 
-    splits = split_slides(
-        manifest,
-        val_fraction=args.val_fraction,
-        test_fraction=args.test_fraction,
-        seed=args.seed,
-    )
+    if args.split_file:
+        splits = pd.read_csv(args.split_file)
+        required = {"slide_id", "slide_label", "split"}
+        if not required.issubset(splits.columns):
+            raise SystemExit(f"split file needs columns {sorted(required)}")
+        assert_no_slide_overlap(splits)
+        missing = set(manifest["slide_id"]) - set(splits["slide_id"])
+        if missing:
+            raise SystemExit(f"slides missing from saved split: {sorted(missing)}")
+        splits = splits[splits["slide_id"].isin(set(manifest["slide_id"]))].reset_index(drop=True)
+    else:
+        splits = split_slides(
+            manifest,
+            val_fraction=args.val_fraction,
+            test_fraction=args.test_fraction,
+            seed=args.seed,
+        )
     write_split_files(splits, manifest, out)
     summary = split_summary(splits)
     print(summary.to_string(index=False))
