@@ -113,14 +113,28 @@ tumour. Trained on 8,309 tiles (6 train / 2 val / 4 test slides) with a GTX
 | Item | Value |
 |---|---|
 | Best epoch | 4 (early stopped at 8 of 15) |
-| Held-out tile AUC | 0.8781 |
-| Held-out tile F1 | 0.5575 |
-| Precision / recall | 0.4524 / 0.7261 |
-| Accuracy | 0.9275 |
-| Confusion (tn/fp/fn/tp) | 2203 / 138 / 43 / 114 |
-| Tile bootstrap AUC (by slide) | 0.8781 [0.8700, 0.9916] |
+| Inference protocol | 4-view flip TTA; F1 threshold selected on validation |
+| Validation AUC / F1 | 0.9724 / 0.7835 |
+| Held-out tile AUC | 0.8893 |
+| Held-out tile F1 | 0.5943 |
+| Precision / recall | 0.5000 / 0.7325 |
+| Accuracy | 0.9371 |
+| Confusion (tn/fp/fn/tp) | 2226 / 115 / 42 / 115 |
+| Tile bootstrap AUC (by slide) | 0.8893 [0.8850, 0.9816] |
 | Slide AUC (mean prob) | 0.7500 on 4 held-out slides |
 | Slide AUC (max prob) | 1.0000, F1 0.80 on 4 held-out slides |
+
+The decision threshold (0.505) was chosen by sweeping F1 on the two validation
+slides, then applied unchanged to the four held-out slides. Four-view flip TTA
+uses the original, horizontal, vertical and both-flip views. Neither the test
+labels nor the test predictions influenced the checkpoint or threshold choice.
+For reference, the same TTA predictions at a fixed 0.5 threshold give AUC
+0.8893 / F1 0.5913.
+
+A second run on a denser extraction (14,724 tiles, 30% tumour coverage,
+1,500-tile cap) peaked at validation AUC 0.9117 and was rejected; its
+checkpoint and TTA metrics remain under `weights/camelyon16_v2/` but are not
+deployed.
 
 The split was content-stratified so training had 541 tumour tiles instead of
 143; the exact split is saved as `results/camelyon16_splits.csv` and can be

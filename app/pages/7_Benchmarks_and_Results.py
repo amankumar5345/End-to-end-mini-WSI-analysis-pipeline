@@ -355,6 +355,13 @@ with tabs[3]:
             title=f"Provenance: {camelyon.get('provenance', 'unknown')}",
             icon=":material/database:",
         )
+        evaluation = camelyon.get("evaluation", {})
+        if evaluation:
+            st.caption(
+                f"Evaluation: {evaluation.get('tta_views', 1)} TTA view(s); "
+                f"threshold {float(evaluation.get('threshold', 0.5)):.3f} selected on "
+                f"{evaluation.get('threshold_selected_on', 'validation')}."
+            )
         layout.metric_cards(
             [
                 ("AUC", f"{test.get('auc', float('nan')):.4f}", "Slide-held-out"),

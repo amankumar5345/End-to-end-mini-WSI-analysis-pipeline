@@ -156,6 +156,42 @@ def test_real_onnx_inference_returns_probability():
     assert spec.provenance in {"synthetic_smoke", "camelyon16"}
 
 
+class _CountingSession:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def get_inputs(self):
+        return [type("Input", (), {"name": "input"})()]
+
+    def run(self, _outputs, feed):
+        self.calls += 1
+        batch = next(iter(feed.values()))
+        logits = np.zeros((batch.shape[0], 2), dtype=np.float32)
+        logits[:, 1] = 1.0
+        return [logits]
+
+
+def test_onnx_predictor_applies_four_view_tta():
+    session = _CountingSession()
+    predictor = inference_service.OnnxPredictor(
+        path="stub",
+        meta={
+            "input_size": 224,
+            "mean": [0.485, 0.456, 0.406],
+            "std": [0.229, 0.224, 0.225],
+        },
+        provenance="camelyon16",
+        session=session,
+    )
+    image = pink_tissue(224)
+    prob = predictor.predict_batch([image])
+    assert session.calls == 4
+    assert prob.shape == (1,)
+    session.calls = 0
+    predictor.predict_batch([image], tta=False)
+    assert session.calls == 1
+
+
 class _StubPredictor:
     def predict_batch(self, images):
         return np.full(len(images), 0.25, dtype=np.float32)

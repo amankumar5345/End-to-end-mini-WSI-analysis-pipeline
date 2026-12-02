@@ -13,15 +13,20 @@
 | Tile labels | ≥50% tumour coverage in annotated tiles; normal = zero overlap; ambiguous dropped |
 | Split | **By slide**: 6 train / 2 val / 4 test (2 normal + 2 tumour held out) |
 | Training | ResNet18, batch 32, AdamW lr 3e-4, cosine, class-weighted CE, AMP, CUDA, max 15 epochs, early stopped at 8 (best epoch 4) |
-| Held-out tile metrics | AUC **0.8781**, F1 **0.5575**, precision **0.4524**, recall **0.7261**, accuracy **0.9275** |
-| Tile confusion | tn=2203, fp=138, fn=43, tp=114 (2,498 tiles) |
-| Tile bootstrap (slides) | AUC 0.8781 [0.8700, 0.9916]; F1 0.5575 [0.0000, 0.7320] |
+| Evaluation | 4-view flip TTA; decision threshold chosen by F1 on the validation slides |
+| Validation AUC / F1 | 0.9724 / 0.7835 |
+| Held-out tile metrics | AUC **0.8893**, F1 **0.5943**, precision **0.5000**, recall **0.7325**, accuracy **0.9371** |
+| Tile confusion | tn=2226, fp=115, fn=42, tp=115 (2,498 tiles) |
+| Tile bootstrap (slides) | AUC 0.8893 [0.8850, 0.9816]; F1 0.5943 [0.0000, 0.7483] |
 | Slide metrics | mean-probability AUC 0.7500; max-probability AUC 1.0000 (F1 0.80) on 4 held-out slides |
 | Intended use | Demonstrate a real end-to-end WSI training/evaluation path |
 | Out-of-scope use | Diagnosis, triage, prognosis, clinical research claims |
 | Known limitations | Only 12 slides; 4 held-out slides; 878 tumour tiles total; wide intervals; one scanner/magnification family; no calibration study |
 | Provenance field | `camelyon16` |
 | Artefacts | `weights/camelyon16/`, `results/camelyon16_metrics.json`, `results/camelyon16_slide_metrics.json`, `results/camelyon16_training_curves.png` |
+
+The threshold (0.505) and the TTA choice were made on validation only. A denser
+14,724-tile retrain peaked at validation AUC 0.9117 and was not deployed.
 
 The 12-slide subset was content-stratified so the training split contained 541
 tumour tiles (a purely random split produced only 143). This is a designed

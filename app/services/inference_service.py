@@ -89,16 +89,29 @@ class OnnxPredictor:
             np.asarray(self.meta["std"], dtype=np.float32),
         )
 
-    def predict_batch(self, images: list[np.ndarray]) -> np.ndarray:
+    def predict_batch(self, images: list[np.ndarray], *, tta: bool = True) -> np.ndarray:
         if not images:
             return np.empty(0, dtype=np.float32)
         batch = np.stack([self.preprocess(image) for image in images]).astype(np.float32)
-        logits = self.session.run(None, {self.input_name: batch})[0]
-        logits = np.asarray(logits, dtype=np.float64)
-        logits -= logits.max(axis=1, keepdims=True)
-        exp = np.exp(logits)
-        probs = exp / exp.sum(axis=1, keepdims=True)
-        return probs[:, 1].astype(np.float32)
+        views = [batch]
+        if tta:
+            # Same 4-view flip TTA used for the reported slide-held-out metrics.
+            views.extend(
+                [
+                    np.ascontiguousarray(batch[:, :, :, ::-1]),
+                    np.ascontiguousarray(batch[:, :, ::-1, :]),
+                    np.ascontiguousarray(batch[:, :, ::-1, ::-1]),
+                ]
+            )
+        probs = np.zeros(len(batch), dtype=np.float64)
+        for view in views:
+            logits = self.session.run(None, {self.input_name: view})[0]
+            logits = np.asarray(logits, dtype=np.float64)
+            logits -= logits.max(axis=1, keepdims=True)
+            exp = np.exp(logits)
+            probs += (exp / exp.sum(axis=1, keepdims=True))[:, 1]
+        probs /= len(views)
+        return probs.astype(np.float32)
 
 
 def preprocess_rgb(rgb: np.ndarray, size: int, mean: np.ndarray, std: np.ndarray) -> np.ndarray:

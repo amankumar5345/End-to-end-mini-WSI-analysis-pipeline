@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 import pytest
 from scripts.download_camelyon_subset import choose_balanced, choose_explicit, human_size
+from scripts.evaluate_checkpoint_tta import sweep_threshold
 from scripts.evaluate_slide_level import aggregate_slides, attach_true_labels, slide_metrics
 from scripts.extract_camelyon_labels import cap_labelled_tiles
 
@@ -108,3 +110,11 @@ def test_cap_labelled_tiles_single_class():
     capped = cap_labelled_tiles(frame, 10, seed=2)
     assert len(capped) == 10
     assert capped["label"].sum() == 0
+
+
+def test_threshold_sweep_prefers_a_separating_threshold():
+    labels = np.array([0] * 20 + [1] * 20)
+    scores = np.concatenate([np.linspace(0.02, 0.45, 20), np.linspace(0.55, 0.98, 20)])
+    threshold, f1 = sweep_threshold(labels, scores)
+    assert 0.45 < threshold < 0.56
+    assert f1 == pytest.approx(1.0)

@@ -1,9 +1,4 @@
 {
-  "best_epoch": 4,
-  "class_weights": [
-    0.5737057328224182,
-    3.89186692237854
-  ],
   "config": {
     "data": {
       "class_names": [
@@ -72,44 +67,63 @@
       "weight_decay": 0.01
     }
   },
-  "device": "cuda",
-  "epochs_run": 8,
+  "evaluation": {
+    "threshold": 0.5049999999999998,
+    "threshold_selected_on": "validation F1",
+    "tta": true,
+    "tta_views": 4,
+    "validation_f1_at_threshold": 0.7835051546391751
+  },
   "provenance": "camelyon16",
   "synthetic_data": false,
   "test": {
-    "accuracy": 0.9275420336269016,
-    "auc": 0.8781183935222848,
+    "accuracy": 0.9371497197758206,
+    "auc": 0.8893009411297366,
     "confusion": {
-      "fn": 43,
-      "fp": 138,
-      "tn": 2203,
-      "tp": 114
+      "fn": 42,
+      "fp": 115,
+      "tn": 2226,
+      "tp": 115
     },
-    "f1": 0.5574572127139363,
-    "loss": 0.2770006625269584,
+    "f1": 0.5943152454780362,
     "n": 2498,
-    "precision": 0.4523809523809524,
-    "recall": 0.7261146496815286,
+    "precision": 0.5,
+    "recall": 0.732484076433121,
+    "threshold": 0.5049999999999998
+  },
+  "test_baseline_at_0.5": {
+    "accuracy": 0.9363490792634107,
+    "auc": 0.8893009411297366,
+    "confusion": {
+      "fn": 42,
+      "fp": 117,
+      "tn": 2224,
+      "tp": 115
+    },
+    "f1": 0.5912596401028278,
+    "n": 2498,
+    "precision": 0.4956896551724138,
+    "recall": 0.732484076433121,
     "threshold": 0.5
   },
   "test_bootstrap_by_slide": {
     "accuracy": {
-      "ci_high": 0.9506398537477148,
-      "ci_low": 0.90625,
-      "mean": 0.9287114016580015,
-      "point": 0.9275420336269016
+      "ci_high": 0.9643652561247216,
+      "ci_low": 0.9134375,
+      "mean": 0.937923922871812,
+      "point": 0.9371497197758206
     },
     "auc": {
-      "ci_high": 0.9915865384615384,
-      "ci_low": 0.8700232676607051,
-      "mean": 0.9099522920858812,
-      "point": 0.8781183935222848
+      "ci_high": 0.9815705128205128,
+      "ci_low": 0.8850049502774457,
+      "mean": 0.914185691418648,
+      "point": 0.8893009411297366
     },
     "f1": {
-      "ci_high": 0.7320261437908497,
+      "ci_high": 0.7483443708609271,
       "ci_low": 0.0,
-      "mean": 0.4289972391901914,
-      "point": 0.5574572127139363
+      "mean": 0.4565617950264971,
+      "point": 0.5943152454780362
     },
     "n_slides": {
       "ci_high": 0.0,
@@ -118,21 +132,97 @@
       "point": 4.0
     },
     "precision": {
-      "ci_high": 0.7417218543046358,
+      "ci_high": 0.7687074829931972,
       "ci_low": 0.0,
-      "mean": 0.37054198519670595,
-      "point": 0.4523809523809524
+      "mean": 0.4050399046596474,
+      "point": 0.5
     },
     "recall": {
       "ci_high": 1.0,
       "ci_low": 0.0,
-      "mean": 0.7487801866263357,
-      "point": 0.7261146496815286
+      "mean": 0.753531422943313,
+      "point": 0.732484076433121
+    }
+  },
+  "test_slide_max": {
+    "accuracy": 0.75,
+    "auc": 1.0,
+    "confusion": {
+      "fn": 0,
+      "fp": 1,
+      "tn": 1,
+      "tp": 2
+    },
+    "f1": 0.8,
+    "n": 4,
+    "precision": 0.6666666666666666,
+    "recall": 1.0,
+    "score": "max_prob",
+    "slides": 4,
+    "threshold": 0.5049999999999998
+  },
+  "test_slide_mean": {
+    "accuracy": 0.5,
+    "auc": 0.75,
+    "confusion": {
+      "fn": 2,
+      "fp": 0,
+      "tn": 2,
+      "tp": 0
+    },
+    "f1": 0.0,
+    "n": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "score": "mean_prob",
+    "slides": 4,
+    "threshold": 0.5049999999999998
+  },
+  "test_slide_mean_bootstrap": {
+    "auc": {
+      "ci_high": 1.0,
+      "ci_low": 0.0,
+      "mean": 0.7554605887939222,
+      "point": 0.75,
+      "valid_replicates": 1755
+    },
+    "f1": {
+      "ci_high": 0.0,
+      "ci_low": 0.0,
+      "mean": 0.0,
+      "point": 0.0,
+      "valid_replicates": 1755
+    },
+    "precision": {
+      "ci_high": 0.0,
+      "ci_low": 0.0,
+      "mean": 0.0,
+      "point": 0.0,
+      "valid_replicates": 1755
+    },
+    "recall": {
+      "ci_high": 0.0,
+      "ci_low": 0.0,
+      "mean": 0.0,
+      "point": 0.0,
+      "valid_replicates": 1755
     }
   },
   "test_slides": 4,
   "test_tiles": 2498,
-  "train_slides": 6,
-  "train_tiles": 4211,
-  "val_tiles": 1600
+  "val": {
+    "accuracy": 0.9475,
+    "auc": 0.9723591549295775,
+    "confusion": {
+      "fn": 28,
+      "fp": 56,
+      "tn": 1364,
+      "tp": 152
+    },
+    "f1": 0.7835051546391751,
+    "n": 1600,
+    "precision": 0.7307692307692307,
+    "recall": 0.8444444444444444,
+    "threshold": 0.5049999999999998
+  }
 }

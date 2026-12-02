@@ -122,14 +122,22 @@ AMP, class-weighted CE, AdamW and a cosine schedule. Data: 12 CAMELYON16 slides
 | Slide split | 6 train / 2 val / 4 test (2 normal + 2 tumour held out) |
 | Tile labels | 541 tumour in train, 180 val, 157 test |
 | Best epoch | 4 (of 15; early stopped at 8) |
-| Held-out tile AUC | **0.8781** |
-| Held-out tile F1 | **0.5575** |
-| Precision / recall | **0.4524 / 0.7261** |
-| Accuracy | 0.9275 |
-| Confusion | tn=2203, fp=138, fn=43, tp=114 |
-| Tile bootstrap AUC (by slide) | 0.8781 [0.8700, 0.9916] |
+| Inference protocol | 4-view flip TTA; F1 threshold selected on validation |
+| Validation AUC / F1 | 0.9724 / 0.7835 |
+| Held-out tile AUC | **0.8893** |
+| Held-out tile F1 | **0.5943** |
+| Precision / recall | **0.5000 / 0.7325** |
+| Accuracy | 0.9371 |
+| Confusion | tn=2226, fp=115, fn=42, tp=115 |
+| Tile bootstrap AUC (by slide) | 0.8893 [0.8850, 0.9816] |
 | Slide AUC (mean tile probability) | 0.7500 |
 | Slide AUC (max tile probability) | 1.0000 (F1 0.80) |
+
+The F1 threshold (0.505) was selected on the validation slides and then applied
+unchanged to the held-out slides; the test set was never used for model or
+threshold selection. The app applies the same 4-view flip TTA at inference time.
+A second run with 14,724 tiles (30% tumour coverage, 1,500-tile cap) peaked at
+validation AUC 0.9117 and was rejected, so it is not deployed.
 
 The subset is intentionally small and split by slide. It is **not** comparable
 to the full CAMELYON16 benchmark or published results, and the 4-slide
