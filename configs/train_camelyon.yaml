@@ -20,12 +20,12 @@ model:
   num_classes: 2
   pretrained: true
   input_size: 224
-  batch_size: 64
+  batch_size: 32
   device: auto
 
 train:
   epochs: 15
-  batch_size: 64
+  batch_size: 32
   lr: 0.0003
   weight_decay: 0.01
   scheduler: cosine
