@@ -674,13 +674,16 @@ class AnalysisManager:
             run.progress("stain", done, total)
             run.progress("inference", done, total)
         run.tiles["prob"] = probs
+        stain_msg = "skipped (method 'none')"
+        if normalizer is not None:
+            stain_msg = (
+                f"{method.capitalize()}: {total - fallbacks:,} normalized, "
+                f"{fallbacks:,} unchanged (too little stain)"
+            )
         run.stage(
             "stain",
             "completed",
-            "skipped (method 'none')"
-            if normalizer is None
-            else f"{method.capitalize()}: {total - fallbacks:,} normalized, "
-            f"{fallbacks:,} unchanged (too little stain)",
+            stain_msg,
             method=method,
             fit_seconds=fit_s,
             normalize_seconds=stain_s,
@@ -740,6 +743,8 @@ class AnalysisManager:
         tiles = run.tiles
         qc = run.stages["qc"].metrics
         hm = run.stages["heatmap"].metrics
+        inf = run.stages["inference"]
+        inf_seconds = inf.seconds if inf.status == "completed" else None
         run.summary = {
             "slide": run.slide.name,
             "tissue_fraction": run.tissue.get("fraction"),
@@ -748,9 +753,7 @@ class AnalysisManager:
             "patches_qc_passed": qc.get("passed", 0),
             "patches_scored": int(tiles["prob"].notna().sum()) if "prob" in tiles else 0,
             "qc_pass_rate": qc.get("pass_rate"),
-            "inference_seconds": run.stages["inference"].seconds
-            if run.stages["inference"].status == "completed"
-            else None,
+            "inference_seconds": inf_seconds,
             "mean_probability": hm.get("mean"),
             "max_probability": hm.get("max"),
             "above_threshold": hm.get("above_threshold"),

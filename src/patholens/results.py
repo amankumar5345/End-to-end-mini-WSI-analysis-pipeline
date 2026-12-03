@@ -63,6 +63,23 @@ def _file(settings: Settings, name: str) -> dict[str, Any]:
     return {"file": f"results/{name}", "exists": p.exists()}
 
 
+def _training_summary(cfg: dict[str, Any]) -> dict[str, Any]:
+    model = cfg.get("model", {})
+    train = cfg.get("train", {})
+    return {
+        "arch": model.get("arch"),
+        "pretrained": model.get("pretrained"),
+        "epochs": train.get("epochs"),
+        "batch_size": train.get("batch_size"),
+        "lr": train.get("lr"),
+        "loss": train.get("loss"),
+        "class_weights": train.get("use_class_weights"),
+        "stain_method": cfg.get("data", {}).get("stain_method"),
+        "seed": cfg.get("seed"),
+        "early_stopping_patience": train.get("early_stopping_patience"),
+    }
+
+
 def load_results(settings: Settings) -> dict[str, Any]:
     d = settings.results_dir
     cam = _json(d / "camelyon16_metrics.json")
@@ -75,20 +92,7 @@ def load_results(settings: Settings) -> dict[str, Any]:
             "label": "CAMELYON16 12-slide subset (real pathology data)",
             "status": "previously reported" if cam else "not available",
             "metrics": _clean(cam) if cam else None,
-            "training": {
-                "arch": cam_cfg.get("model", {}).get("arch"),
-                "pretrained": cam_cfg.get("model", {}).get("pretrained"),
-                "epochs": cam_cfg.get("train", {}).get("epochs"),
-                "batch_size": cam_cfg.get("train", {}).get("batch_size"),
-                "lr": cam_cfg.get("train", {}).get("lr"),
-                "loss": cam_cfg.get("train", {}).get("loss"),
-                "class_weights": cam_cfg.get("train", {}).get("use_class_weights"),
-                "stain_method": cam_cfg.get("data", {}).get("stain_method"),
-                "seed": cam_cfg.get("seed"),
-                "early_stopping_patience": cam_cfg.get("train", {}).get("early_stopping_patience"),
-            }
-            if cam
-            else None,
+            "training": _training_summary(cam_cfg) if cam else None,
             "slide_metrics": _clean(_json(d / "camelyon16_slide_metrics.json")),
             "history": _csv(d / "camelyon16_history.csv"),
             "roc": _csv(d / "camelyon16_roc.csv"),
