@@ -1,4 +1,10 @@
 # Demo runtime dependencies only (no torch: ONNX Runtime is enough).
+# Used by both the PathoLens web app (python -m patholens) and the legacy
+# Streamlit demo (streamlit run app/Home.py).
+starlette==1.7.0
+uvicorn==0.54.0
+sse-starlette==3.4.11
+pydantic==2.13.5
 streamlit==1.67.0
 plotly==7.2.0
 onnxruntime==1.31.0

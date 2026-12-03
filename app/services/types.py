@@ -59,9 +59,8 @@ class SlideBundle:
         if self.tiles.empty:
             return 0.0
         row = self.tiles.iloc[0]
-        return float(
-            (int(row["size"]) * self.level_downsamples[int(row["level"])] * float(row["mpp"])) ** 2
-        )
+        # "mpp" is the effective resolution of the stored size x size tile.
+        return float((int(row["size"]) * float(row["mpp"])) ** 2)
 
 
 @dataclass

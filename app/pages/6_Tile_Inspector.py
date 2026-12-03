@@ -25,6 +25,8 @@ from app.services import (  # noqa: E402
     stain_service,
 )
 
+from wsipipe.tiling.geometry import tile_read_size  # noqa: E402
+
 PAGE_SIZE = 8
 
 
@@ -178,7 +180,9 @@ layout.section(
 columns = st.columns(4)
 for index, row in enumerate(page_rows.itertuples(index=False)):
     column = columns[index % 4]
-    image = cache.tile_rgb(handle, int(row.x), int(row.y), int(row.size), int(row.level))
+    image = cache.tile_rgb(
+        handle, int(row.x), int(row.y), int(row.size), int(row.level), tile_read_size(row)
+    )
     prob_text = f"{float(row.prob):.3f}" if pd.notna(row.prob) else "—"
     status = "pass" if bool(row.passed) else "fail"
     column.image(
@@ -201,7 +205,9 @@ selected = st.selectbox(
 )
 state.set_selected_tile(selected)
 row = filtered.loc[filtered["tile_id"] == selected].iloc[0]
-tile = cache.tile_rgb(handle, int(row["x"]), int(row["y"]), int(row["size"]), int(row["level"]))
+tile = cache.tile_rgb(
+    handle, int(row["x"]), int(row["y"]), int(row["size"]), int(row["level"]), tile_read_size(row)
+)
 
 reference = _reference(cfg)
 normalized = (

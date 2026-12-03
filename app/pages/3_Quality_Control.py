@@ -20,6 +20,7 @@ from app.components import layout, visuals  # noqa: E402
 from app.services import cache, config_service, qc_service, slides  # noqa: E402
 
 from wsipipe.config import QCThresholds  # noqa: E402
+from wsipipe.tiling.geometry import read_tile  # noqa: E402
 
 THRESHOLD_KEYS = [
     "lap_var_min",
@@ -274,9 +275,7 @@ tile_id = st.selectbox(
 )
 row = sharp.loc[sharp["tile_id"] == tile_id].iloc[0]
 with slides.open_reader(handle) as reader:
-    tile = reader.read_region(
-        int(row["x"]), int(row["y"]), int(row["size"]), int(row["size"]), int(row["level"])
-    )
+    tile = read_tile(reader, row)
 import cv2  # noqa: E402  (kept local to the blur widget)
 
 sigma = st.slider("Gaussian blur sigma (px)", 0.0, 8.0, 0.0, 0.1, key="qc.sigma")

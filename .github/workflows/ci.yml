@@ -4,39 +4,89 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  lint-test:
+  python:
+    name: Lint + tests (Python 3.11, CPU)
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-demo.txt
+            requirements-dev.txt
       - name: System OpenSlide
         run: sudo apt-get update && sudo apt-get install -y libopenslide0
-      - name: Install dependencies
+      - name: Install dependencies (CPU torch)
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements-dev.txt
+          pip install -r requirements-dev.txt \
+            --index-url https://download.pytorch.org/whl/cpu \
+            --extra-index-url https://pypi.org/simple
           pip install -e . --no-deps
       - name: Lint
         run: |
-          ruff check src tests scripts
-          black --check src tests scripts
-      - name: Download one small sample slide
+          ruff check app src tests scripts
+          black --check --diff src tests scripts
+      - name: Download one small sample slide (1.8 MB)
         run: python scripts/download_samples.py --only CMU-1-Small-Region.svs
-      - name: Tests
+      - name: Tests (unit, regression, API, Streamlit AppTest, synthetic)
         run: pytest -q
 
-  docker:
+  web:
+    name: Web frontend build + typecheck
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
     steps:
       - uses: actions/checkout@v4
-      - name: Build CPU image
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run build
+      - run: test -s dist/assets/app.js && test -s dist/assets/app.css && test -s dist/index.html
+
+  docker:
+    name: Docker images
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    needs: [python, web]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build CLI image
         run: docker build -t wsipipe:cpu .
-      - name: Build demo image
-        run: docker build -f Dockerfile.app -t wsipipe-demo .
       - name: CLI smoke test
         run: docker run --rm wsipipe:cpu --help
+      - name: Build Streamlit demo image
+        run: docker build -f Dockerfile.app -t wsipipe-demo .
+      - name: Build PathoLens web image
+        run: docker build -f Dockerfile.web -t patholens .
+      - name: PathoLens container health check
+        run: |
+          docker run -d --name pl -p 8000:8000 patholens
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8000/api/health; then break; fi
+            sleep 2
+          done
+          curl -fsS http://localhost:8000/api/system | python -c "import json,sys; d=json.load(sys.stdin); assert d['openslide']['available'], d; print('openslide ok')"
+          curl -fsS -X POST http://localhost:8000/api/samples/CMU-1-Small-Region.svs/open | python -c "import json,sys; d=json.load(sys.stdin); assert d['width']==2220; print('sample ok')"
+          curl -fsS http://localhost:8000/ | grep -q "PathoLens"
+          docker logs pl | tail -20
+          docker rm -f pl

@@ -1,5 +1,16 @@
 # Model card
 
+> Research prototype. Not a medical device. Not for diagnosis, triage, treatment or patient care.
+
+**Deployment in PathoLens (2026-12).** The web app serves this model only from
+`weights/model_fp32.onnx` / `model_int8.onnx` with JSON metadata whose
+`provenance` is `camelyon16`. It applies Macenko normalization, 4-view flip TTA
+and the validation-selected threshold 0.505 (read from
+`results/camelyon16_metrics.json`). The weights are not in Git. When they are
+absent, inference is skipped, and Model A below is never substituted. The INT8
+file was calibrated on the test slide `tumor_075`, so do not report INT8
+test-set metrics from it (see `docs/model-training.md`).
+
 ## Model B — CAMELYON16 12-slide checkpoint (`weights/camelyon16/best.pt`)
 
 **Status: real research model on a small local subset. Not clinically validated.**

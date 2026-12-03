@@ -7,9 +7,9 @@ tumour and ``_2`` = cut-out/non-tumour. Exclude/Normal groups are always
 excluded. This was verified against the official ``tumor_001.xml``,
 ``tumor_002.xml``, ``tumor_111.xml`` and ``test_001.xml`` files.
 
-Real CAMELYON16 XML files were not used for training in this environment
-(dataset not downloaded); the parser and labelling rules are unit-tested and
-were smoke-checked on those four real files. See docs/decisions.md D8.
+The parser and labelling rules are unit-tested, were checked on those four
+official files, and were used for the real 12-slide CAMELYON16 training run
+(results/camelyon16_*). See docs/decisions.md D8.
 """
 
 from __future__ import annotations
@@ -22,6 +22,8 @@ import numpy as np
 import pandas as pd
 from shapely.geometry import Polygon, box
 from shapely.strtree import STRtree
+
+from wsipipe.tiling.geometry import tile_read_size
 
 EXCLUDED_NAMES = ("exclude", "exclusion", "normal", "negative")
 
@@ -155,8 +157,8 @@ def label_tiles(
     rows = []
     for row in tiles.itertuples(index=False):
         ds = float(downsample_by_level[int(row.level)])
-        width = float(row.size) * ds
-        height = float(row.size) * ds
+        width = float(tile_read_size(row)) * ds
+        height = width
         cov = tumour_coverage(int(row.x), int(row.y), width, height, polygons, tree)
         if cov >= tumour_threshold:
             label: int | None = 1

@@ -213,15 +213,22 @@ class SlideReader:
         canvas[dst_y0 : dst_y0 + arr.shape[0], dst_x0 : dst_x0 + arr.shape[1]] = arr
         return canvas
 
+    # Levels larger than this many pixels are downsampled block by block so a
+    # single-level (non-pyramidal) slide never has to be decoded in one piece.
+    THUMBNAIL_SINGLE_READ_MAX_PIXELS = 4096 * 4096
+    THUMBNAIL_BLOCK_OUT_PX = 512
+
     def thumbnail(self, max_px: int = 2048) -> np.ndarray:
         """Downsampled RGB overview no larger than ``max_px`` on the long side."""
         if max_px <= 0:
             raise ValueError("max_px must be positive")
+        import cv2
+
         width, height = self.dimensions
         scale = min(1.0, max_px / max(width, height))
         target_w = max(1, round(width * scale))
         target_h = max(1, round(height * scale))
-        # Pick a pyramid level that is at least as large as the target, then resize.
+        # Pick the smallest pyramid level that is still at least as large as the target.
         best = 0
         for idx, (lw, lh) in enumerate(self.level_dimensions):
             if lw >= target_w and lh >= target_h:
@@ -229,14 +236,42 @@ class SlideReader:
             else:
                 break
         lw, lh = self.level_dimensions[best]
-        self.level_downsamples[best]
-        region = self._slide.read_region((0, 0), best, (lw, lh)).convert("RGB")
-        arr = np.asarray(region, dtype=np.uint8)
-        if (lw, lh) != (target_w, target_h):
-            import cv2
+        if lw * lh <= self.THUMBNAIL_SINGLE_READ_MAX_PIXELS:
+            region = self._slide.read_region((0, 0), best, (lw, lh)).convert("RGB")
+            arr = np.asarray(region, dtype=np.uint8)
+            if (lw, lh) != (target_w, target_h):
+                arr = cv2.resize(arr, (target_w, target_h), interpolation=cv2.INTER_AREA)
+            return arr
+        return self._thumbnail_blockwise(best, target_w, target_h)
 
-            arr = cv2.resize(arr, (target_w, target_h), interpolation=cv2.INTER_AREA)
-        return arr
+    def _thumbnail_blockwise(self, level: int, target_w: int, target_h: int) -> np.ndarray:
+        """Area-downsample ``level`` into ``target`` size, one output block at a time."""
+        import cv2
+
+        lw, lh = self.level_dimensions[level]
+        ds = self.level_downsamples[level]
+        out = np.full((target_h, target_w, 3), 255, dtype=np.uint8)
+        block = self.THUMBNAIL_BLOCK_OUT_PX
+        fx = lw / target_w
+        fy = lh / target_h
+        for oy0 in range(0, target_h, block):
+            oy1 = min(target_h, oy0 + block)
+            ly0 = int(np.floor(oy0 * fy))
+            ly1 = min(lh, int(np.ceil(oy1 * fy)))
+            for ox0 in range(0, target_w, block):
+                ox1 = min(target_w, ox0 + block)
+                lx0 = int(np.floor(ox0 * fx))
+                lx1 = min(lw, int(np.ceil(ox1 * fx)))
+                if lx1 <= lx0 or ly1 <= ly0:
+                    continue
+                region = self._slide.read_region(
+                    (round(lx0 * ds), round(ly0 * ds)), level, (lx1 - lx0, ly1 - ly0)
+                ).convert("RGB")
+                arr = np.asarray(region, dtype=np.uint8)
+                out[oy0:oy1, ox0:ox1] = cv2.resize(
+                    arr, (ox1 - ox0, oy1 - oy0), interpolation=cv2.INTER_AREA
+                )
+        return out
 
     def read_region_at_mpp(
         self, x: int, y: int, width: int, height: int, mpp: float

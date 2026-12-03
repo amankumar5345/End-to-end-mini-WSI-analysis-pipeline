@@ -22,7 +22,9 @@ from wsipipe.tiling.tiler import (
     TileGrid,
     build_tiles,
     mask_overlay_thumbnail,
+    read_tile,
     thumbnail_grid_overlay,
+    tile_read_size,
     write_tiles,
 )
 from wsipipe.tissue.detect import TissueMask, detect_tissue_slide
@@ -62,6 +64,20 @@ def save_mask_outputs(
     return {"overlay": overlay_path, "mask": mask_path, "info": info_path}
 
 
+def sample_tiles(tiles: pd.DataFrame, max_tiles: int, *, seed: int = 42) -> pd.DataFrame:
+    """Uniform random, reproducible subset of ``max_tiles`` rows (0 = all).
+
+    Taking ``tiles.iloc[:n]`` would keep the first rows in raster order, i.e.
+    only the top of the slide; a seeded uniform sample keeps the subset
+    spatially representative. Row order is preserved.
+    """
+    if not max_tiles or len(tiles) <= max_tiles:
+        return tiles
+    rng = np.random.default_rng(seed)
+    keep = np.sort(rng.choice(len(tiles), size=int(max_tiles), replace=False))
+    return tiles.iloc[keep]
+
+
 def tile_slide(
     reader: SlideReader, tissue: TissueMask, cfg: Config, slide_id: str | None = None
 ) -> TileGrid:
@@ -98,13 +114,9 @@ def qc_slide(
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     records: list[dict] = []
-    tiles = grid.tiles
-    if cfg.qc.max_tiles and len(tiles) > cfg.qc.max_tiles:
-        tiles = tiles.iloc[: cfg.qc.max_tiles]
+    tiles = sample_tiles(grid.tiles, cfg.qc.max_tiles, seed=cfg.seed)
     for row in tiles.itertuples(index=False):
-        rgb = reader.read_region(
-            int(row.x), int(row.y), int(row.size), int(row.size), int(row.level)
-        )
+        rgb = read_tile(reader, row)
         metrics = assess_tile(rgb, cfg.qc.thresholds, tissue_fraction=float(row.tissue_fraction))
         record = {
             "tile_id": row.tile_id,
@@ -113,6 +125,8 @@ def qc_slide(
             "y": int(row.y),
             "level": int(row.level),
             "size": int(row.size),
+            "read_size": tile_read_size(row),
+            "mpp": float(row.mpp),
             "tissue_fraction": float(row.tissue_fraction),
             **metrics.to_dict(),
         }
@@ -121,7 +135,7 @@ def qc_slide(
 
     ds = reader.level_downsamples[grid.level]
     tissue_area = float(tissue.mask.sum()) * tissue.scale_x * tissue.scale_y
-    tile_area = float(grid.tiles["size"].iloc[0] * ds) ** 2 if len(grid.tiles) else 0.0
+    tile_area = float(tile_read_size(grid.tiles.iloc[0]) * ds) ** 2 if len(grid.tiles) else 0.0
     summary = summarize_qc(
         qc_df,
         slide_id=grid.slide_id,

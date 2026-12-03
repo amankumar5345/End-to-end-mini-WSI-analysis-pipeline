@@ -166,3 +166,76 @@ which would have produced zero tumour labels on the real files. The parser now:
   files (30, 2, 1 and 9 tumour polygons parsed respectively).
 
 This bug was caught before any real training run, so no metric was affected.
+
+---
+
+# 2026-12 audit: confirmed bugs
+
+Each bug below was reproduced, fixed and covered by a regression test in
+`tests/test_regressions.py` unless stated otherwise.
+
+## A. 40x slides tiled at the wrong magnification
+
+**Symptom.** JP2K-33003-1 (0.2498 um/px, levels at downsample 1/4/16) and
+Huron-1-40x (0.2 um/px) produced 256 px patches at 40x and 50x, not 20x. Each
+patch covered a quarter (or less) of the intended tissue area, and the model and
+QC thresholds saw a different scale than for 20x slides.
+
+**Cause.** `level_for_mpp` correctly returned level 0 (no level near 0.5 um/px),
+but `build_tiles` never resampled. The comment in `read_region_at_mpp` ("the
+caller can resize") was never acted on.
+
+**Fix.** `read_size` per tile plus `wsipipe.tiling.geometry.read_tile`, used by
+QC, inference, datasets, scripts and both apps (decision D19).
+
+**Relation to the JP2K QC failure.** This bug partly explains the 40.7 % pass
+rate. The other part is real: Tenengrad (squared gradients) and grey-level
+std scale with contrast, and this slide is very faint (LAB a* ≈ 4). The survey
+was not re-run because the slide could not be downloaded in the audit
+environment. Thresholds were not changed.
+
+## B. QC cap biased to the top of the slide
+
+`tiles.iloc[: cfg.qc.max_tiles]` kept the first rows in raster order. With
+`tiling.max_tiles: 0` and `qc.max_tiles: 1500`, only the top band of a large
+slide was QC'd and therefore scored. Fixed with a seeded uniform sample (D20).
+
+## C. Stain normalization on background patches
+
+A pure white patch became ≈ RGB(10, 1, 22) under Macenko. Fitted stain
+vectors on glass are noise, and dividing by a ~1e-8 concentration percentile
+explodes. Reinhard recoloured near-white noise to tissue pink. Fixed with a
+stained-pixel guard (D21).
+
+## D. Physical area metric counted the downsample twice
+
+`run.py` computed `scored_tissue_area_mm2` from `(size * downsample * mpp)^2`,
+where `mpp` is already the level's mpp. For level-1 tiles (CAMELYON16) the area
+was over-reported 4x. It is now `(size * mpp)^2`. The Streamlit
+`SlideBundle.tile_area_um2` had the same formula and was fixed the same way.
+No regression test: the CLI path needs PyTorch.
+
+## E. Thumbnails decoded a whole level
+
+`SlideReader.thumbnail` read the selected level in one `read_region`. For a
+single-level slide that is the full-resolution image (gigabytes). Levels above
+16.7 MP are now downsampled block by block.
+
+## F. Docker demo image could not build (CI failure on `main`)
+
+`Dockerfile.app` runs `COPY docs ./docs`, but `.dockerignore` excluded `docs`
+("failed to calculate checksum ... /docs: not found" in the last Actions run).
+`docs` is no longer ignored.
+
+## G. Traceability gaps
+
+- `quantize_onnx.py` copied the FP32 sidecar into the INT8 sidecar. Any future
+  hash field would have been wrong. It now writes the INT8 file's own SHA-256.
+- `results/onnx_parity.json` has no provenance. The README's 8.34e-7
+  real-checkpoint parity has no artefact in the repository. Both facts are now
+  stated in the docs and UI, and `export_onnx.py` records provenance in the
+  parity file.
+- The README had mojibake (`â€”`, `Ã—`) from a double UTF-8 encoding, and
+  `.gitignore`/`README.md` started with a byte-order mark. Both are fixed.
+- The `wsipipe.data.labels` docstring still said real CAMELYON16 XML had not been
+  used for training. It is now updated.

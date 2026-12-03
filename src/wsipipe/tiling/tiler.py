@@ -14,6 +14,13 @@ import pandas as pd
 
 from wsipipe.config import TilingConfig
 from wsipipe.io.reader import SlideReader
+from wsipipe.tiling.geometry import (  # noqa: F401  (re-exported)
+    RESAMPLE_TOLERANCE,
+    read_size_for,
+    read_tile,
+    tile_extent0,
+    tile_read_size,
+)
 from wsipipe.tissue.detect import TissueMask, overlay_mask
 
 TILE_COLUMNS = [
@@ -23,6 +30,7 @@ TILE_COLUMNS = [
     "y",
     "level",
     "size",
+    "read_size",
     "mpp",
     "tissue_fraction",
 ]
@@ -61,12 +69,16 @@ def build_tiles(
     level = reader.level_for_mpp(target_mpp)
     ds = reader.level_downsamples[level]
     tile_px = int(cfg.tile_size_px)
+    level_mpp = mpp_at_level(reader, level)
+    read_px = read_size_for(tile_px, level_mpp, target_mpp)
+    scale = read_px / tile_px
     step_px = int(cfg.stride_px) if cfg.stride_px > 0 else tile_px
-    tile0 = tile_px * ds  # tile edge in level-0 pixels
-    step0 = step_px * ds
+    tile0 = read_px * ds  # tile edge in level-0 pixels
+    step0 = step_px * scale * ds
     width0, height0 = reader.dimensions
     slide_id = slide_id or reader.path.stem
-    mpp = mpp_at_level(reader, level)
+    # Effective resolution of the stored (output) tile.
+    mpp = level_mpp * scale
     tissue_thr = float(cfg.tissue_threshold)
 
     xs = np.arange(0, max(1, width0 - tile0 + 1), step0, dtype=np.float64)
@@ -86,6 +98,7 @@ def build_tiles(
                     "y": int(y0),
                     "level": int(level),
                     "size": tile_px,
+                    "read_size": int(read_px),
                     "mpp": float(mpp),
                     "tissue_fraction": float(frac),
                 }
@@ -133,10 +146,11 @@ def thumbnail_grid_overlay(
     sy = th / reader.dimensions[1]
     out = thumb.copy()
     for row in tiles.itertuples(index=False):
+        extent = tile_extent0(row, reader.level_downsamples)
         x0 = int(row.x * sx)
         y0 = int(row.y * sy)
-        x1 = int((row.x + row.size * reader.level_downsamples[row.level]) * sx)
-        y1 = int((row.y + row.size * reader.level_downsamples[row.level]) * sy)
+        x1 = int((row.x + extent) * sx)
+        y1 = int((row.y + extent) * sy)
         cv2.rectangle(out, (x0, y0), (x1, y1), color, line)
     return out
 

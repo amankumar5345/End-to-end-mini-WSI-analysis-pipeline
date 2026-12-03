@@ -174,8 +174,8 @@ with tabs[4]:
     st.markdown(
         "- [OpenSlide test data](https://openslide.cs.cmu.edu/download/openslide-testdata/) — public "
         "sample slides used here.\n"
-        "- [CAMELYON16](https://camelyon16.grand-challenge.org/Data/) — registration required; not "
-        "downloaded in this repository.\n"
+        "- [CAMELYON16](https://camelyon16.grand-challenge.org/Data/) — CC0; a 12-slide subset was "
+        "used for the real training run (data not committed).\n"
         "- [OpenSlide documentation](https://openslide.org/) — reader and properties.\n"
         "- [ONNX Runtime](https://onnxruntime.ai/) — CPU inference, FP32/INT8.\n"
     )
@@ -183,7 +183,7 @@ with tabs[4]:
     for relative in [
         "README.md",
         "README_demo.md",
-        "docs/results.md",
+        "docs/experiments.md",
         "docs/failure-analysis.md",
         "docs/model-card.md",
         "docs/decisions.md",
@@ -191,7 +191,8 @@ with tabs[4]:
         path = ROOT / relative
         st.caption(f"{relative} — {'present' if path.exists() else 'missing'}")
     st.markdown(
-        "**GitHub:** no public repository URL is configured in this checkout (`git remote -v` is "
-        "empty). Add the remote when publishing; do not treat this local path as a public link."
+        "**GitHub:** "
+        "[amankumar5345/End-to-end-mini-WSI-analysis-pipeline]"
+        "(https://github.com/amankumar5345/End-to-end-mini-WSI-analysis-pipeline)"
     )
     st.caption(layout.DISCLAIMER)

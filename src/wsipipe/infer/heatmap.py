@@ -8,6 +8,8 @@ import cv2
 import numpy as np
 import pandas as pd
 
+from wsipipe.tiling.geometry import tile_read_size
+
 CMAPS = {
     "jet": cv2.COLORMAP_JET,
     "turbo": cv2.COLORMAP_TURBO,
@@ -34,10 +36,11 @@ def build_probability_map(
     covered = np.zeros((th, tw), dtype=bool)
     for row in predictions.itertuples(index=False):
         ds = float(level_downsamples.get(int(row.level), 1.0))
+        extent = tile_read_size(row) * ds
         x0 = round(int(row.x) * sx)
         y0 = round(int(row.y) * sy)
-        x1 = round((int(row.x) + int(row.size) * ds) * sx)
-        y1 = round((int(row.y) + int(row.size) * ds) * sy)
+        x1 = round((int(row.x) + extent) * sx)
+        y1 = round((int(row.y) + extent) * sy)
         x1 = max(x1, x0 + 1)
         y1 = max(y1, y0 + 1)
         prob[y0:y1, x0:x1] = float(row.prob)

@@ -1,0 +1,121 @@
+/* PathoLens design tokens. Dark is the default theme; light overrides below.
+   Strong colour is reserved for analytical meaning (status, probability, QC). */
+
+:root {
+  --font-sans: "Geist", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Manrope", "Plus Jakarta Sans", "Inter Display", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.625rem;
+  --text-3xl: 2.25rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  --dur-press: 140ms;
+  --dur-card: 220ms;
+  --dur-page: 300ms;
+  --dur-chart: 600ms;
+  --stagger: 55ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --sidebar-w: 248px;
+  --sidebar-w-collapsed: 64px;
+  --topbar-h: 56px;
+
+  /* dark theme */
+  --bg: #090d14;
+  --bg-2: #0f1520;
+  --surface: #141c29;
+  --surface-2: #1b2534;
+  --surface-hover: #1f2a3b;
+  --border: #263244;
+  --border-strong: #33425a;
+  --text: #f1f5f9;
+  --text-2: #94a3b8;
+  --text-3: #64748b;
+  --accent: #6366f1;
+  --accent-hover: #7c7ff5;
+  --accent-soft: rgba(99, 102, 241, 0.14);
+  --accent-2: #22d3ee;
+  --accent-2-soft: rgba(34, 211, 238, 0.12);
+  --success: #22c55e;
+  --success-soft: rgba(34, 197, 94, 0.13);
+  --warning: #f59e0b;
+  --warning-soft: rgba(245, 158, 11, 0.13);
+  --error: #ef4444;
+  --error-soft: rgba(239, 68, 68, 0.13);
+  --focus: #a5b4fc;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 6px 20px -8px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+  --shadow-lg: 0 18px 48px -12px rgba(0, 0, 0, 0.6);
+  --viewer-bg: #05080d;
+  --grid-line: rgba(148, 163, 184, 0.08);
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #f7f8fa;
+  --bg-2: #f1f3f6;
+  --surface: #ffffff;
+  --surface-2: #f6f7f9;
+  --surface-hover: #eef1f5;
+  --border: #e2e6ec;
+  --border-strong: #cdd4de;
+  --text: #0f172a;
+  --text-2: #475569;
+  --text-3: #64748b;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: rgba(79, 70, 229, 0.09);
+  --accent-2: #0e7490;
+  --accent-2-soft: rgba(14, 116, 144, 0.09);
+  --success: #15803d;
+  --success-soft: rgba(21, 128, 61, 0.1);
+  --warning: #b45309;
+  --warning-soft: rgba(180, 83, 9, 0.1);
+  --error: #b91c1c;
+  --error-soft: rgba(185, 28, 28, 0.08);
+  --focus: #4f46e5;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 6px 20px -10px rgba(15, 23, 42, 0.18);
+  --shadow-lg: 0 18px 48px -16px rgba(15, 23, 42, 0.22);
+  --viewer-bg: #e9edf2;
+  --grid-line: rgba(15, 23, 42, 0.06);
+  color-scheme: light;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-press: 0ms;
+    --dur-card: 0ms;
+    --dur-page: 0ms;
+    --dur-chart: 0ms;
+    --stagger: 0ms;
+  }
+}
+
+:root[data-motion="reduced"] {
+  --dur-press: 0ms;
+  --dur-card: 0ms;
+  --dur-page: 0ms;
+  --dur-chart: 0ms;
+  --stagger: 0ms;
+}

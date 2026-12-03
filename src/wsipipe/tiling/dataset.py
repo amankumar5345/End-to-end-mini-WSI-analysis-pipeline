@@ -13,6 +13,7 @@ import torch
 from torch.utils.data import Dataset
 
 from wsipipe.io.reader import SlideReader
+from wsipipe.tiling.geometry import read_tile
 
 
 class TileDataset(Dataset):
@@ -79,9 +80,7 @@ class TileDataset(Dataset):
     def __getitem__(self, index: int) -> dict[str, Any]:
         row = self.tiles.iloc[index]
         reader = self._reader(str(row["slide_id"]))
-        rgb = reader.read_region(
-            int(row["x"]), int(row["y"]), int(row["size"]), int(row["size"]), int(row["level"])
-        )
+        rgb = read_tile(reader, row)
         if self.stain is not None:
             rgb = self.stain.transform(rgb)
         image = self.transform(rgb) if self.transform is not None else rgb

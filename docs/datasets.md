@@ -1,4 +1,18 @@
-# Data sources and handling
+# Datasets
+
+Three separate sources are used, and only CAMELYON16 has labels. The *Dataset Explorer* page in the web
+app presents the same information. Licence check (2026-12): the CAMELYON data is
+CC0, per the [AWS Registry of Open Data](https://registry.opendata.aws/camelyon/)
+entry and the [challenge data page](https://camelyon17.grand-challenge.org/Data/).
+Reference: Litjens et al., GigaScience 7(6), 2018.
+
+| | Bundled in Git | Downloaded on request | Generated locally |
+|---|---|---|---|
+| Slides | `app/sample_data/CMU-1-Small-Region.svs` (1.8 MB) | Other OpenSlide samples (`scripts/download_samples.py`), CAMELYON16 subset (`scripts/download_camelyon_subset.py`) | Synthetic tiles (`scripts/make_synthetic_dataset.py`) |
+| Labels / splits | `results/camelyon16_splits.csv` | CAMELYON16 XML annotations | Patch manifests under `data/processed/` |
+| Models | — | — (trained weights are not distributed) | `weights/` from training and export |
+| Results | `results/*.json, *.csv` (read-only snapshot) | — | `outputs/` (runs, figures) |
+
 
 ## OpenSlide sample slides (used for all real-image runs)
 

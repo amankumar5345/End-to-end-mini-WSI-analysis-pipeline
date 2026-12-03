@@ -20,6 +20,7 @@ from wsipipe.qc.metrics import (
     variance_of_laplacian,
 )
 from wsipipe.qc.report import REASON_COLORS, summarize_qc
+from wsipipe.tiling.geometry import read_tile, tile_read_size
 
 METRIC_COLUMNS = [
     "lap_var",
@@ -32,13 +33,7 @@ METRIC_COLUMNS = [
 
 
 def tile_rgb(reader, row: pd.Series | object) -> np.ndarray:
-    return reader.read_region(
-        int(row.x),
-        int(row.y),
-        int(row.size),
-        int(row.size),
-        int(row.level),
-    )
+    return read_tile(reader, row)
 
 
 def raw_scores(
@@ -56,9 +51,7 @@ def raw_scores(
     records: list[dict] = []
     total = len(tiles)
     for index, row in enumerate(tiles.itertuples(index=False), start=1):
-        rgb = reader.read_region(
-            int(row.x), int(row.y), int(row.size), int(row.size), int(row.level)
-        )
+        rgb = read_tile(reader, row)
         metrics = assess_tile(rgb, thresholds, tissue_fraction=float(row.tissue_fraction))
         record = {
             "tile_id": row.tile_id,
@@ -67,6 +60,7 @@ def raw_scores(
             "y": int(row.y),
             "level": int(row.level),
             "size": int(row.size),
+            "read_size": tile_read_size(row),
             "tissue_fraction": float(row.tissue_fraction),
             **{key: getattr(metrics, key) for key in METRIC_COLUMNS},
             "passed": bool(metrics.passed),
@@ -164,11 +158,11 @@ def draw_heatmap(
     for row in qc_df.itertuples(index=False):
         reason = primary_reason(row.reasons)
         color = REASON_COLORS.get(reason, (120, 120, 120))
-        ds = float(level_downsamples.get(int(row.level), 1.0))
+        extent = tile_read_size(row) * float(level_downsamples.get(int(row.level), 1.0))
         x0 = round(int(row.x) * sx)
         y0 = round(int(row.y) * sy)
-        x1 = max(x0 + 1, round((int(row.x) + int(row.size) * ds) * sx))
-        y1 = max(y0 + 1, round((int(row.y) + int(row.size) * ds) * sy))
+        x1 = max(x0 + 1, round((int(row.x) + extent) * sx))
+        y1 = max(y0 + 1, round((int(row.y) + extent) * sy))
         cv2.rectangle(overlay, (x0, y0), (x1, y1), color, -1)
     blended = cv2.addWeighted(overlay, alpha, out, 1 - alpha, 0)
     return blended

@@ -20,6 +20,7 @@ import streamlit as st
 
 from app.services import results_service
 from wsipipe.infer.heatmap import build_probability_map
+from wsipipe.tiling.geometry import read_tile, tile_read_size
 
 ROOT = Path(__file__).resolve().parents[2]
 WEIGHTS_DIR = ROOT / "weights"
@@ -213,9 +214,7 @@ def predict_tiles(
         images = []
         meta = []
         for row in chunk:
-            rgb = reader.read_region(
-                int(row.x), int(row.y), int(row.size), int(row.size), int(row.level)
-            )
+            rgb = read_tile(reader, row)
             if normalizer is not None:
                 rgb = normalizer.transform(rgb)
             images.append(rgb)
@@ -227,6 +226,7 @@ def predict_tiles(
                     "y": int(row.y),
                     "level": int(row.level),
                     "size": int(row.size),
+                    "read_size": tile_read_size(row),
                 }
             )
         probs = predictor.predict_batch(images)

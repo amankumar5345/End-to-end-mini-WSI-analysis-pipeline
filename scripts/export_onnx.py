@@ -7,6 +7,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -56,6 +57,10 @@ def main() -> int:
         "opset": args.opset,
         "color_order": "RGB",
         "resize": "INTER_AREA",
+        # Traceability: which checkpoint produced this file, and its exact bytes.
+        "source_checkpoint": str(args.weights),
+        "checkpoint_epoch": ckpt.get("epoch"),
+        "sha256": hashlib.sha256(out.read_bytes()).hexdigest(),
     }
     save_json(out.with_suffix(".json"), meta)
 
@@ -79,6 +84,8 @@ def main() -> int:
         "max_abs_diff": float(diff.max()),
         "mean_abs_diff": float(diff.mean()),
         "passed_1e-4": bool(diff.max() < 1e-4),
+        "provenance": meta["provenance"],
+        "source_checkpoint": str(args.weights),
     }
     save_json(out.with_suffix(".parity.json"), parity)
     print(json.dumps(parity, indent=2))
