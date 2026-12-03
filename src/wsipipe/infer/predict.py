@@ -11,6 +11,7 @@ import torch
 
 from wsipipe.io.reader import SlideReader
 from wsipipe.models.classifier import load_checkpoint
+from wsipipe.tiling.geometry import read_tile, tile_read_size
 from wsipipe.train.augment import build_eval_transform
 
 
@@ -55,9 +56,7 @@ def predict_tiles(
         buffer.clear()
 
     for row in tiles.itertuples(index=False):
-        rgb = reader.read_region(
-            int(row.x), int(row.y), int(row.size), int(row.size), int(row.level)
-        )
+        rgb = read_tile(reader, row)
         if normalizer is not None:
             rgb = normalizer.transform(rgb)
         buffer.append(transform(rgb))
@@ -69,6 +68,7 @@ def predict_tiles(
                 "y": int(row.y),
                 "level": int(row.level),
                 "size": int(row.size),
+                "read_size": tile_read_size(row),
             }
         )
         if len(buffer) >= batch_size:

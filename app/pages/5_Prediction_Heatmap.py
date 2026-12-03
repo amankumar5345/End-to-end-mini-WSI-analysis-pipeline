@@ -211,7 +211,7 @@ if st.button(
     predictor = inference_service.get_predictor(spec)
     job = jobs.InferenceJob(
         handle=handle,
-        tiles=passed[["tile_id", "slide_id", "x", "y", "level", "size"]],
+        tiles=passed[["tile_id", "slide_id", "x", "y", "level", "size", "read_size"]],
         predictor=predictor,
         normalizer=normaliser,
         model_key=spec.key,

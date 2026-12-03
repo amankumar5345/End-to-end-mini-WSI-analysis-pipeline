@@ -1,4 +1,4 @@
-﻿# --- Python ---
+# --- Python ---
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -64,3 +64,7 @@ download*.log
 
 # --- App runtime logs ---
 streamlit*.log
+
+# --- PathoLens web frontend ---
+web/node_modules
+web/dist/

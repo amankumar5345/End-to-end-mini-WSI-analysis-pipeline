@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 from pathlib import Path
 
 import cv2
@@ -14,6 +15,7 @@ from onnxruntime.quantization.shape_inference import quant_pre_process
 from wsipipe.config import Config
 from wsipipe.io.reader import SlideReader
 from wsipipe.pipeline import prepare_tissue
+from wsipipe.tiling.geometry import read_tile
 from wsipipe.tiling.tiler import build_tiles
 from wsipipe.utils import load_json, save_json
 
@@ -64,11 +66,7 @@ def _load_images_from_slide(slide: Path, cfg: Config, limit: int) -> list[np.nda
             return images
         step = max(1, len(grid.tiles) // max(limit, 1))
         for row in grid.tiles.iloc[::step].head(limit).itertuples(index=False):
-            images.append(
-                reader.read_region(
-                    int(row.x), int(row.y), int(row.size), int(row.size), int(row.level)
-                )
-            )
+            images.append(read_tile(reader, row))
     return images
 
 
@@ -80,7 +78,9 @@ def main() -> int:
     ap.add_argument(
         "--calibration-manifest", default="data/processed/synthetic_smoke/manifest.parquet"
     )
-    ap.add_argument("--split", default="test")
+    # Calibrate on training data: calibrating on the split you later evaluate on
+    # leaks that split into the quantized model (default was "test" before 2026-12).
+    ap.add_argument("--split", default="train")
     ap.add_argument("--slide", default=None, help="use tissue tiles from this slide instead")
     ap.add_argument("--limit", type=int, default=300)
     args = ap.parse_args()
@@ -131,6 +131,9 @@ def main() -> int:
         "calibration_tiles": len(images),
         "calibration_source": str(source),
         "calibration_split": args.split,
+        "source_onnx": str(args.onnx),
+        # Hash of the quantized file itself (overrides the FP32 hash inherited from meta).
+        "sha256": hashlib.sha256(out.read_bytes()).hexdigest(),
     }
     save_json(out.with_suffix(".json"), quant_meta)
 

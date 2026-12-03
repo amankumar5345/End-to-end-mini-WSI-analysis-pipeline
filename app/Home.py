@@ -82,7 +82,7 @@ def _run_prediction(bundle, qc_df, cfg, model_spec):
 
         frame, elapsed, cancelled = inference_service.predict_tiles(
             reader,
-            passed[["tile_id", "slide_id", "x", "y", "level", "size"]],
+            passed[["tile_id", "slide_id", "x", "y", "level", "size", "read_size"]],
             predictor,
             normalizer=normaliser,
             chunk_size=16,

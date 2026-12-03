@@ -2,7 +2,7 @@
 
 This file records every place where the implementation deviates from the
 attached build guide, and why. Numbers quoted here come from runs recorded in
-`docs/results.md`.
+`docs/experiments.md`.
 
 ## D1. Project location: `wsi-pipeline/` subdirectory with its own git repo
 
@@ -44,7 +44,7 @@ speckle masks:
   thumbnail the mask is emptied.
 
 Both are configurable. On the OpenSlide samples the detected fractions are
-plausible (see `docs/results.md`).
+plausible (see `docs/experiments.md`).
 
 ## D5. QC thresholds are initial heuristics, not validated thresholds
 
@@ -105,7 +105,7 @@ The Windows host has no MSVC build tools, no CMake on PATH, an ancient MinGW
 6.3, and no administrator rights to install Visual Studio Build Tools. The C++
 app was therefore built and executed in a WSL2 Ubuntu 26.04 distribution
 (GCC 15.2, CMake 4.2, OpenCV 4.10, ONNX Runtime 1.23). This is a real build and
-a real run; see `docs/results.md`. `cpp/README.md` also documents the native
+a real run; see `docs/experiments.md`. `cpp/README.md` also documents the native
 Windows/MSVC path for environments that have it.
 
 ## D12. Docker: NOT RUN locally
@@ -170,3 +170,52 @@ D17. Streamlit app: modern navigation with the requested page files
 - The deployed checkpoint is trained on 12 real CAMELYON16 slides; the
   synthetic smoke checkpoint remains only for code-path tests. Real metrics are
   a 12-slide subset result, not the official CAMELYON16 benchmark.
+
+## D18. PathoLens web app: React + Starlette alongside Streamlit (2026-12)
+
+The interface was rebuilt as a React/TypeScript single-page app (`web/`) on a
+Starlette API (`src/patholens/`). Rationale, alternatives considered and the
+choice of Starlette over FastAPI, esbuild over Vite and hand-built components
+over UI libraries are recorded in `docs/architecture.md`. Every algorithm stays in
+`wsipipe`; the Streamlit demo is kept and shares the engine fixes.
+
+## D19. Patch magnification: resample when no pyramid level is close (2026-12)
+
+`build_tiles` used to read `tile_size_px` pixels at the level chosen by
+`level_for_mpp`. When a slide had no level near the target (40x slides with
+levels at 1x/4x/16x downsample), patches were 256 px at 0.25 um/px: half the
+intended field of view. Tiles now carry `read_size`; if the level is more than
+10 % finer than the target, `read_size = round(256 * target / level_mpp)` and the
+region is resized to 256 px. The 10 % tolerance keeps Aperio 0.499 um/px and
+CAMELYON16 level 1 (0.486 um/px) byte-identical, so the trained model's inputs
+and the reported metrics are unchanged. Older manifests without `read_size`
+behave exactly as before.
+
+## D20. QC caps sample uniformly (2026-12)
+
+`qc_slide` truncated to the first `qc.max_tiles` rows (top of the slide). It now
+takes a seeded uniform sample (`wsipipe.pipeline.sample_tiles`). With the default
+config both caps are 1500, so default runs are unaffected.
+
+## D21. Stain normalization leaves background-only patches unchanged (2026-12)
+
+Patches where fewer than max(64 px, 1 %) of pixels have max-channel optical
+density > 0.15 are returned unchanged (`transform_with_status` reports it).
+Previously Macenko turned a white patch almost black and Reinhard painted glass
+with tissue colours. QC-passed patches (>= 50 % tissue) are not affected.
+
+## D22. Real model selection and threshold provenance in the web app (2026-12)
+
+Only a model whose metadata says `provenance: camelyon16` is chosen
+automatically; synthetic models must be picked explicitly and are labelled.
+The decision threshold for the real model is read from
+`results/camelyon16_metrics.json` (`evaluation.threshold`, validation-selected
+0.505) instead of the config default 0.5, and its source is shown in the UI.
+Exported ONNX metadata now records `sha256`, the source checkpoint and epoch;
+the app disables a model whose file does not match its recorded hash.
+
+## D23. Quantization calibration defaults to the training split (2026-12)
+
+`quantize_onnx.py --split` defaulted to `test`. It now defaults to `train`, and
+the documented command calibrates on the training slide `tumor_082` instead of
+the test slide `tumor_075` used for the existing INT8 file.

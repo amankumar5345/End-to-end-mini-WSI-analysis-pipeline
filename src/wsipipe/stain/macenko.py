@@ -15,6 +15,39 @@ def optical_density(rgb: np.ndarray) -> np.ndarray:
     return -np.log10((img + 1.0) / 255.0)
 
 
+# A pixel counts as stained when its largest channel optical density exceeds
+# ``STAIN_OD_THRESHOLD`` (the same 0.15 used as Macenko's beta). Tiles with
+# fewer stained pixels than the limits below are returned unchanged: fitting
+# stain vectors to glass/background produces arbitrary colours (a blank white
+# tile previously came back almost black).
+STAIN_OD_THRESHOLD = 0.15
+MIN_STAINED_FRACTION = 0.01
+MIN_STAINED_PIXELS = 64
+
+
+def stained_fraction(rgb: np.ndarray, od_threshold: float = STAIN_OD_THRESHOLD) -> float:
+    """Fraction of pixels whose maximum channel optical density exceeds the threshold."""
+    od = optical_density(rgb[..., :3]).reshape(-1, 3)
+    if od.size == 0:
+        return 0.0
+    return float((od.max(axis=1) > od_threshold).mean())
+
+
+def has_sufficient_stain(
+    rgb: np.ndarray,
+    *,
+    od_threshold: float = STAIN_OD_THRESHOLD,
+    min_fraction: float = MIN_STAINED_FRACTION,
+    min_pixels: int = MIN_STAINED_PIXELS,
+) -> bool:
+    """True when a tile has enough stained pixels for stain normalization."""
+    n = rgb.shape[0] * rgb.shape[1]
+    if n == 0:
+        return False
+    frac = stained_fraction(rgb, od_threshold)
+    return frac * n >= max(min_pixels, min_fraction * n)
+
+
 def od_to_rgb(od: np.ndarray) -> np.ndarray:
     # OD is bounded by the 8-bit dynamic range (0..2.408). Clipping also avoids
     # overflow when a tile contains no usable stain (negative concentrations).
@@ -90,8 +123,14 @@ class MacenkoNormalizer:
         self.reference_max = np.percentile(c, 99, axis=0) + 1e-8
 
     def transform(self, rgb: np.ndarray) -> np.ndarray:
+        return self.transform_with_status(rgb)[0]
+
+    def transform_with_status(self, rgb: np.ndarray) -> tuple[np.ndarray, bool]:
+        """Return ``(normalized, fallback)``; ``fallback`` means returned unchanged."""
         if rgb.ndim != 3 or rgb.shape[2] != 3:
             raise ValueError("image must be HxWx3 RGB")
+        if not has_sufficient_stain(rgb):
+            return rgb.copy(), True
         shape = rgb.shape
         od = optical_density(rgb).reshape(-1, 3)
         matrix = _stain_matrix(od, self.beta, self.alpha)
@@ -99,7 +138,7 @@ class MacenkoNormalizer:
         source_max = np.percentile(c, 99, axis=0) + 1e-8
         c = c * (self.reference_max / source_max)
         od_norm = c @ self.reference_matrix.T
-        return od_to_rgb(od_norm.reshape(shape))
+        return od_to_rgb(od_norm.reshape(shape)), False
 
 
 def normalize_macenko(

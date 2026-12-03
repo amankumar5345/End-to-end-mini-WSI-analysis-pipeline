@@ -51,4 +51,4 @@ cmake --build cpp/build --config Release
 * Python vs C++ FP32 max abs diff: **5.23e-07**
 * Python vs C++ INT8 max abs diff: **4.75e-07**
 
-See `docs/results.md` for the full benchmark table and environment details.
+See `docs/experiments.md` for the full benchmark table and environment details.

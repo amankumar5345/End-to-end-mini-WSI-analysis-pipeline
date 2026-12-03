@@ -1,0 +1,51 @@
+# PathoLens AI web app: React frontend (built with esbuild) + Starlette API over wsipipe.
+# CPU only, no torch. Model weights are mounted at runtime, never baked in.
+#
+#   docker build -f Dockerfile.web -t patholens .
+#   docker run --rm -p 8000:8000 -v "$(pwd)/weights:/app/weights:ro" patholens
+#   open http://localhost:8000
+
+# ---- stage 1: frontend ----
+FROM node:22-slim AS web
+WORKDIR /web
+COPY web/package.json ./
+RUN npm install --no-audit --no-fund
+COPY web/ ./
+RUN npm run build
+
+# ---- stage 2: runtime ----
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONPATH=/app/src \
+    PATHOLENS_UPLOAD_DIR=/tmp/patholens-uploads \
+    PATHOLENS_OUTPUT_DIR=/app/outputs/patholens
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libopenslide0 \
+        libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY requirements-demo.txt ./
+RUN pip install -r requirements-demo.txt
+
+COPY src ./src
+COPY configs ./configs
+COPY assets ./assets
+COPY results ./results
+COPY app/sample_data ./app/sample_data
+COPY --from=web /web/dist ./web/dist
+
+RUN useradd --create-home --uid 10001 patholens \
+    && mkdir -p /app/outputs /app/weights \
+    && chown -R patholens /app/outputs
+USER patholens
+
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s \
+  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4).status==200 else 1)"
+
+CMD ["python", "-m", "patholens", "--host", "0.0.0.0", "--port", "8000"]

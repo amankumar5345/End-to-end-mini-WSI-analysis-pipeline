@@ -15,7 +15,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+# CPU-only torch wheels: the default Linux wheels bundle CUDA (several GB).
+RUN pip install --no-cache-dir -r requirements.txt \
+        --index-url https://download.pytorch.org/whl/cpu \
+        --extra-index-url https://pypi.org/simple
 
 COPY pyproject.toml README.md ./
 COPY src ./src

@@ -68,7 +68,7 @@ class TilingConfig:
 @dataclasses.dataclass
 class QCThresholds:
     # Operating point chosen from the 5th/95th percentile of metrics on the
-    # seven OpenSlide sample slides (see docs/results.md). These are heuristics
+    # seven OpenSlide sample slides (see docs/experiments.md). These are heuristics
     # and were NOT validated against hand labels.
     lap_var_min: float = 100.0
     tenengrad_min: float = 100.0

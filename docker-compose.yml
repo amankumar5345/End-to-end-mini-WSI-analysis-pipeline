@@ -1,0 +1,19 @@
+# One-command local run of the PathoLens web app.
+#   docker compose up --build   ->  http://localhost:8000
+services:
+  patholens:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./weights:/app/weights:ro                 # optional real model (see docs/model-training.md)
+      - ./data/raw/openslide-sample:/app/data/raw/openslide-sample:ro   # optional extra samples
+      - patholens-outputs:/app/outputs
+    environment:
+      PATHOLENS_MAX_UPLOAD_MB: "2048"
+      PATHOLENS_MAX_TILES: "400"
+    restart: unless-stopped
+volumes:
+  patholens-outputs:

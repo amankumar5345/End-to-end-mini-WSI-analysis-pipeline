@@ -14,6 +14,7 @@ import cv2
 from wsipipe.config import Config
 from wsipipe.io.reader import SlideReader
 from wsipipe.pipeline import prepare_tissue, tile_slide
+from wsipipe.tiling.geometry import read_tile
 from wsipipe.utils import set_seed
 
 
@@ -36,7 +37,7 @@ def main() -> int:
         best_score = -1.0
         best_rgb = None
         for row in grid.tiles.itertuples(index=False):
-            rgb = reader.read_region(row.x, row.y, row.size, row.size, row.level)
+            rgb = read_tile(reader, row)
             hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
             score = float(hsv[:, :, 1].mean())
             if score > best_score:

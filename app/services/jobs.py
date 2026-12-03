@@ -17,6 +17,7 @@ import pandas as pd
 
 from app.services import inference_service, slides
 from app.services.types import PredictionResult, SlideHandle
+from wsipipe.tiling.geometry import read_tile, tile_read_size
 
 logger = logging.getLogger("wsipipe.app.jobs")
 
@@ -78,9 +79,7 @@ def _run(job: InferenceJob) -> None:
                 images = []
                 meta = []
                 for row in chunk:
-                    rgb = reader.read_region(
-                        int(row.x), int(row.y), int(row.size), int(row.size), int(row.level)
-                    )
+                    rgb = read_tile(reader, row)
                     if job.normalizer is not None:
                         rgb = job.normalizer.transform(rgb)
                     images.append(rgb)
@@ -92,6 +91,7 @@ def _run(job: InferenceJob) -> None:
                             "y": int(row.y),
                             "level": int(row.level),
                             "size": int(row.size),
+                            "read_size": tile_read_size(row),
                         }
                     )
                 probabilities = job.predictor.predict_batch(images)

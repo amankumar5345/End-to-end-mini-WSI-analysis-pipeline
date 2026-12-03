@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from wsipipe.tiling.geometry import tile_read_size
 from wsipipe.utils import save_json
 
 REASON_COLORS = {
@@ -131,10 +132,11 @@ def draw_qc_heatmap(
         reason = qc_reason(pd.Series(row._asdict()))
         color = REASON_COLORS.get(reason, (120, 120, 120))
         ds = float(level_downsamples.get(int(row.level), 1.0))
+        extent = tile_read_size(row) * ds
         x0 = int(row.x * sx)
         y0 = int(row.y * sy)
-        x1 = int((row.x + row.size * ds) * sx)
-        y1 = int((row.y + row.size * ds) * sy)
+        x1 = int((row.x + extent) * sx)
+        y1 = int((row.y + extent) * sy)
         x1 = max(x1, x0 + 1)
         y1 = max(y1, y0 + 1)
         cv2.rectangle(overlay, (x0, y0), (x1, y1), color, -1)

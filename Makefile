@@ -9,10 +9,11 @@ CONFIG ?= configs/default.yaml
 OUT ?= outputs/demo
 WEIGHTS ?= weights/smoke/best.pt
 
-.PHONY: help setup test lint format run train smoke-train tiles qc stain figures export benchmark app test-app docker-build docker-run clean reproduce
+.PHONY: help setup test lint format run train smoke-train tiles qc stain figures export benchmark app test-app web-install web-build serve test-api docker-build docker-run docker-web clean reproduce
 
 help:
-	@echo "Targets: setup test lint format run train smoke-train tiles qc stain figures export benchmark app test-app docker-build docker-run clean"
+	@echo "Targets: setup test lint format run train smoke-train tiles qc stain figures export benchmark"
+	@echo "         app test-app web-install web-build serve test-api docker-build docker-run docker-web clean"
 
 setup:
 	$(PYTHON) -m pip install --upgrade pip
@@ -54,6 +55,22 @@ app:
 
 test-app:
 	$(PYTHON) -m pytest tests/test_app.py tests/test_app_services.py -q
+
+# PathoLens web app (React frontend + Starlette API). Needs Node.js 20+.
+web-install:
+	cd web && npm install --no-audit --no-fund
+
+web-build:
+	cd web && npm run build
+
+serve:
+	$(PYTHON) -m patholens --port 8000
+
+test-api:
+	$(PYTHON) -m pytest tests/test_api.py tests/test_regressions.py -q
+
+docker-web:
+	docker build -f Dockerfile.web -t patholens .
 
 figures:
 	$(PYTHON) scripts/make_figures.py --config $(CONFIG)

@@ -1,7 +1,26 @@
-# Results — runs performed in this repository
+# Experiments and results
 
 All values below were produced by commands in this repository. Nothing is
 estimated or copied from a paper. "NOT RUN" means exactly that.
+
+## Status ledger (2026-12 audit)
+
+| Experiment | Status | Artefact |
+|---|---|---|
+| CAMELYON16 12-slide training + TTA evaluation | Previously reported | `results/camelyon16_metrics.json`, `_history.csv`, `_roc.csv`, `_splits.csv`, `_slide_metrics.json` |
+| Synthetic smoke training | Previously reported | `results/synthetic_smoke_*` |
+| Six-slide tissue/tiling/QC survey | Previously reported (predates the magnification fix: JP2K-33003-1 and Huron rows would change) | `results/survey_summary.csv` |
+| QC blur sweep | Previously reported | `results/qc_blur_summary.json` |
+| Stain cross-slide consistency | Previously reported; figure not in `results/` | this file, section "Stain normalization" |
+| Edge benchmark + C++ parity | Previously reported; synthetic tiles, `synthetic_smoke` provenance | `results/edge_benchmark.json`, `results/cpp_parity.json` |
+| PyTorch↔ONNX parity 8.34e-7 (real checkpoint) | Previously reported, **artefact not in repository**; `results/onnx_parity.json` (1.9e-6) has no provenance field | — |
+| Pipeline on CMU-1-Small-Region (tissue 36.4 %, 33 patches, 32 pass QC) | **Newly reproduced** through the web API (matches the survey row) | `tests/test_api.py::test_analysis_without_model_is_honest` |
+| Real-model inference in the web app | **Not executed**: the weights are not in the repository | — |
+| JP2K-33003-1 / Huron re-survey after the magnification fix | **Blocked**: the slides could not be downloaded in the build environment | — |
+| Docker builds, GitHub Actions | **Not executed locally** (no Docker daemon); configured in `.github/workflows/ci.yml` | — |
+| Retraining after the fixes | **Not required**: the fixes do not change CAMELYON16 patches (level mpp 0.486 is within the 10 % tolerance) or QC-passed inputs | — |
+
+The sections below are the original run log.
 
 ## Environment
 
@@ -158,7 +177,10 @@ predictions.
 * Export of the real checkpoint: PyTorch vs ONNX max abs diff **8.34e-07** over
   5 inputs.
 * Quantization: QDQ, per-channel, QUInt8 activations / QInt8 weights, 300
-  calibration tiles from the real test slide `tumor_075`.
+  calibration tiles from the real test slide `tumor_075`. (2026-12 note: that
+  slide is in the held-out test split, so any INT8 evaluation on the test set
+  would be biased. No such metric was reported. New runs should calibrate on a
+  training slide; `quantize_onnx.py` now defaults to `--split train`.)
 * C++ FP32 vs Python FP32 max abs diff **4.77e-07** (32 synthetic parity tiles).
 * C++ INT8 vs Python INT8 max abs diff **4.57e-07** (synthetic parity tiles).
 

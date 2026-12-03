@@ -25,6 +25,7 @@ from wsipipe.io.reader import SlideReader
 from wsipipe.pipeline import prepare_tissue
 from wsipipe.qc.metrics import fft_high_frequency_ratio, tenengrad, variance_of_laplacian
 from wsipipe.stain.compare import list_slides
+from wsipipe.tiling.geometry import read_tile
 from wsipipe.tiling.tiler import build_tiles
 
 SIGMAS = [0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0]
@@ -53,7 +54,7 @@ def sample_tiles(slides: list[Path], cfg: Config, per_slide: int, seed: int) -> 
             idx = rng.choice(len(grid.tiles), size=min(per_slide, len(grid.tiles)), replace=False)
             for i in sorted(idx):
                 row = grid.tiles.iloc[int(i)]
-                tiles.append(reader.read_region(row.x, row.y, row.size, row.size, row.level))
+                tiles.append(read_tile(reader, row))
     return tiles
 
 

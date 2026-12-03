@@ -90,7 +90,7 @@ def run_slide(
         if not passed.empty:
             predictions = predict_tiles(
                 reader,
-                passed[["tile_id", "slide_id", "x", "y", "level", "size"]],
+                passed[["tile_id", "slide_id", "x", "y", "level", "size", "read_size"]],
                 model=model,
                 checkpoint=ckpt,
                 device=device,
@@ -106,7 +106,7 @@ def run_slide(
         else:
             merged = qc_df.merge(
                 predictions,
-                on=["tile_id", "slide_id", "x", "y", "level", "size"],
+                on=["tile_id", "slide_id", "x", "y", "level", "size", "read_size"],
                 how="left",
             )
             merged["scored"] = merged["prob"].notna()
@@ -136,8 +136,9 @@ def run_slide(
         tile_area_um2 = None
         if not grid.tiles.empty:
             row = grid.tiles.iloc[0]
-            ds = reader.level_downsamples[int(row["level"])]
-            tile_area_um2 = float((int(row["size"]) * ds * float(row["mpp"])) ** 2)
+            # "mpp" is the effective resolution of the stored size x size tile,
+            # so the physical edge is size * mpp (no extra downsample factor).
+            tile_area_um2 = float((int(row["size"]) * float(row["mpp"])) ** 2)
 
         elapsed = time.perf_counter() - start
         metrics = {

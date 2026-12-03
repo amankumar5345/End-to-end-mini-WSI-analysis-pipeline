@@ -113,6 +113,13 @@ def main() -> int:
             "python": platform.python_version(),
             "onnxruntime": ort.__version__,
             "providers": providers,
+            # Recorded so latency numbers are interpretable (added 2026-12).
+            "batch_size": 1,
+            "intra_op_threads": "onnxruntime default (all physical cores)",
+            "file_size_mb": {
+                "fp32": round(Path(args.fp32).stat().st_size / 2**20, 2),
+                "int8": round(Path(args.int8).stat().st_size / 2**20, 2),
+            },
         },
         "synthetic_data": bool("synthetic" in str(args.manifest)),
         "provenance": fp32_meta.get("provenance"),

@@ -17,6 +17,8 @@ from app import state  # noqa: E402
 from app.components import layout, visuals  # noqa: E402
 from app.services import cache, config_service, slides, stain_service  # noqa: E402
 
+from wsipipe.tiling.geometry import read_tile  # noqa: E402
+
 METHOD_LABELS = {
     "none": "None",
     "reinhard": "Reinhard",
@@ -92,9 +94,7 @@ if method != state.stain_method():
 
 row = tiles.loc[tiles["tile_id"] == selected_tile_id].iloc[0]
 with slides.open_reader(handle) as reader:
-    tile = reader.read_region(
-        int(row["x"]), int(row["y"]), int(row["size"]), int(row["size"]), int(row["level"])
-    )
+    tile = read_tile(reader, row)
 
 if reference_mode == "This slide":
     reference_id = st.selectbox(
@@ -105,13 +105,7 @@ if reference_mode == "This slide":
     )
     ref_row = tiles.loc[tiles["tile_id"] == reference_id].iloc[0]
     with slides.open_reader(handle) as reader:
-        reference = reader.read_region(
-            int(ref_row["x"]),
-            int(ref_row["y"]),
-            int(ref_row["size"]),
-            int(ref_row["size"]),
-            int(ref_row["level"]),
-        )
+        reference = read_tile(reader, ref_row)
     reference_label = f"Tile {reference_id}"
 else:
     reference_path = config_service.ROOT / "assets/stain_reference.png"
